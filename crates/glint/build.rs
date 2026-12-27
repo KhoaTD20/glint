@@ -66,10 +66,16 @@ fn write_version_header(out_dir: &Path, version: &str) -> std::io::Result<()> {
 }
 
 /// Copies the bundled search tools (the official, unsigned rg and fd in crates/glint/binaries) next to the exe
-/// being built (`OUT_DIR` is <target>/<profile>/build/<pkg>/out).
+/// being built. `OUT_DIR` is somewhere in <target>/<profile>/build: <pkg>-<hash>/out, or <pkg>/<hash>/out with a newer
+/// Cargo.
 fn bundle_tools(manifest_dir: &Path, out_dir: &Path) {
     let binaries = manifest_dir.join("binaries");
-    let Some(profile_dir) = out_dir.ancestors().nth(3) else {
+    let Some(profile_dir) = out_dir
+        .ancestors()
+        .find(|folder| folder.ends_with("build"))
+        .and_then(Path::parent)
+    else {
+        println!("cargo:warning=rg.exe and fd.exe aren't put next to Glint.exe: OUT_DIR isn't in a build folder");
         return;
     };
     for tool in ["rg", "fd"] {
