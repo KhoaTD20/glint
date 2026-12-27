@@ -428,6 +428,15 @@ fn about_has_no_check_in_the_stores_copy(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn about_has_no_check_in_a_build_with_changes_of_its_own(cx: &mut TestAppContext) {
+    about_without_updates(
+        cx,
+        crate::updater::Policy::Own,
+        "Updates are off: this Glint has changes of its own, which an update would take away",
+    );
+}
+
+#[gpui_kit::test]
 fn about_has_no_check_in_a_debug_build(cx: &mut TestAppContext) {
     about_without_updates(cx, crate::updater::Policy::Off, "Updates are off in a debug build");
 }

@@ -674,8 +674,8 @@ fn ask_quit_for_update(cx: &mut App, go: Box<dyn FnOnce(&mut App)>) {
     }
 }
 
-/// Glint keeps itself up to date (never the Store copy or a debug build): latest.json checked at start and every
-/// hour by the clock, the setup's signature checked before it runs, downloaded and installed by itself as Settings →
+/// Glint keeps itself up to date (never the Store copy, a debug build or one with changes of its own): latest.json
+/// checked at start and every hour by the clock, the setup's signature checked before it runs, downloaded and installed by itself as Settings →
 /// About says (`in_tray`: a start with Windows, where an update installs before anyone opens the window); what it
 /// says goes to the main window, and installing on the way out happens as Glint quits.
 fn start_updater(cx: &mut App, in_tray: bool) {

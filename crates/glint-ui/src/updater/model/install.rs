@@ -20,7 +20,7 @@ impl Updater {
             return;
         };
         match self.config.policy {
-            Policy::Store | Policy::Off => return,
+            Policy::Store | Policy::Own | Policy::Off => return,
             Policy::Scoop if self.config.scoop.is_some() => return self.go_ahead(Relaunch::Window, cx),
             Policy::SelfUpdating if offer.available.installer.is_some() => {}
             _ => return cx.open_url(&offer.available.url),

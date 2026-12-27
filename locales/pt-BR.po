@@ -4815,6 +4815,14 @@ msgid "The Microsoft Store keeps Glint up to date"
 msgstr "A Microsoft Store mantém o Glint atualizado"
 
 #: crates/glint-ui/src/about.rs
+msgid ""
+"Updates are off: this Glint has changes of its own, which an update would "
+"take away"
+msgstr ""
+"As atualizações estão desativadas: este Glint tem alterações próprias que "
+"uma atualização removeria"
+
+#: crates/glint-ui/src/about.rs
 msgid "Updates are off in a debug build"
 msgstr "As atualizações estão desativadas na versão de depuração"
 

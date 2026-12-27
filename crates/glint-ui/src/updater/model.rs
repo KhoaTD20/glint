@@ -3,7 +3,7 @@ use super::files::{KeepError, PartError, ReadyRecord, RemoveError, Target, Ticke
 use super::installer::{LaunchError, Launcher};
 use super::signature::{Refusal, verify_file};
 use super::source::{CheckError, DownloadError, Source};
-use super::{CHECK_EVERY, LOOK_AGAIN_AFTER_AWAY, PUBLIC_KEY, RELEASES, RETRY_AFTER, TICK, scoop};
+use super::{CHECK_EVERY, HAS_ITS_OWN_CHANGES, LOOK_AGAIN_AFTER_AWAY, PUBLIC_KEY, RELEASES, RETRY_AFTER, TICK, scoop};
 use crate::kit::prelude::*;
 use crate::persistence;
 use semver::Version;
@@ -40,18 +40,23 @@ pub(crate) enum Policy {
     LinkOnly,
     /// The Microsoft Store's copy: the Store keeps it up to date, so it never looks.
     Store,
+    /// A build with changes that the releases don't have: it never updates, as a release would take them away.
+    Own,
     /// A debug build: it never updates.
     Off,
 }
 
 impl Policy {
-    /// This copy's policy: the Store's first, then debug builds, then by how it was installed.
+    /// This copy's policy: the Store's first, then debug builds and builds with changes of their own, then by how it was
+    /// installed.
     #[must_use]
     fn detect() -> Policy {
         if glint_core::store_copy() {
             Policy::Store
         } else if cfg!(debug_assertions) {
             Policy::Off
+        } else if HAS_ITS_OWN_CHANGES {
+            Policy::Own
         } else if glint_core::installed_by_setup() {
             Policy::SelfUpdating
         } else if std::env::current_exe()
@@ -85,7 +90,7 @@ pub(crate) enum Status {
     Failed(Arc<CheckError>),
     /// The Microsoft Store keeps this copy up to date.
     Store,
-    /// A debug build, which never updates.
+    /// A debug build, or one with changes of its own, which never updates.
     Off,
 }
 
@@ -475,7 +480,7 @@ impl Updater {
         let current = parse_version(&config.current).unwrap_or(Version::new(0, 0, 0));
         let status = match config.policy {
             Policy::Store => Status::Store,
-            Policy::Off => Status::Off,
+            Policy::Own | Policy::Off => Status::Off,
             _ => Status::Idle,
         };
         let started_at = (config.clock)();

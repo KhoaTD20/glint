@@ -39,6 +39,10 @@ const LATEST_RELEASE_API: &str = "https://api.github.com/repos/shadijhade/glint/
 /// The releases page. A version's notes are at `…/tag/v<version>`.
 const RELEASES: &str = "https://github.com/shadijhade/glint/releases";
 
+/// Whether this source has changes that the releases at [`RELEASES`] don't have. A copy built from it then never updates
+/// itself ([`Policy::Own`]): a release would take its place, and the changes with it.
+const HAS_ITS_OWN_CHANGES: bool = true;
+
 /// The minisign public key the releases are signed with, in base64 as Tauri's updater stores it.
 ///
 /// `crates/glint-index/update-pubkey.txt` holds the same key for the instant search service, and a test compares

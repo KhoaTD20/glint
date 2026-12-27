@@ -24,6 +24,7 @@ Other copies update differently:
 
 - A copy that Scoop installed for this user updates through Scoop. After Glint quits, a PowerShell helper runs `scoop update glint` and starts Glint again, so Scoop and the tools that read it, such as UniGetUI, know the new version. A Scoop copy installed beside the setup program's copy is updated the same way after the setup program's copy updated itself.
 - The Microsoft Store updates its own copy, and a debug build never updates.
+- A copy built from a source with changes of its own, such as a fork's, never updates (`HAS_ITS_OWN_CHANGES` in `updater.rs`): a release would take its place, and the changes with it. Its next version is installed by hand, over the one before. The setup workflow (`.github/workflows/setup.yml`) makes the setup program of such a source.
 - Any other copy, such as a [portable Glint](../portable.md) or one that Scoop installed for all users, says that a new version exists and links to its release page.
 
 ## The files the updater keeps

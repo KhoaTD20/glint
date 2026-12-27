@@ -239,6 +239,11 @@ impl About {
         if self.store || policy == Policy::Store {
             return hint_only(t!("The Microsoft Store keeps Glint up to date"));
         }
+        if policy == Policy::Own {
+            return hint_only(t!(
+                "Updates are off: this Glint has changes of its own, which an update would take away"
+            ));
+        }
         if policy == Policy::Off {
             return hint_only(t!("Updates are off in a debug build"));
         }

@@ -4904,6 +4904,14 @@ msgid "The Microsoft Store keeps Glint up to date"
 msgstr "Microsoft Store automatycznie aktualizuje Glint"
 
 #: crates/glint-ui/src/about.rs
+msgid ""
+"Updates are off: this Glint has changes of its own, which an update would "
+"take away"
+msgstr ""
+"Aktualizacje są wyłączone: ten Glint ma własne zmiany, które aktualizacja by "
+"usunęła"
+
+#: crates/glint-ui/src/about.rs
 msgid "Updates are off in a debug build"
 msgstr "Aktualizacje są wyłączone w kompilacji debugowej"
 

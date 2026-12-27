@@ -4796,6 +4796,14 @@ msgid "The Microsoft Store keeps Glint up to date"
 msgstr "Microsoft Mağazası Glint'i güncel tutuyor"
 
 #: crates/glint-ui/src/about.rs
+msgid ""
+"Updates are off: this Glint has changes of its own, which an update would "
+"take away"
+msgstr ""
+"Güncellemeler kapalı: bu Glint'in kendine özgü değişiklikleri var ve bir "
+"güncelleme bunları kaldırırdı"
+
+#: crates/glint-ui/src/about.rs
 msgid "Updates are off in a debug build"
 msgstr "Hata ayıklama yapısında güncellemeler kapalı"
 

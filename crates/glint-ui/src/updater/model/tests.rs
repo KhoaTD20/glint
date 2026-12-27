@@ -397,13 +397,18 @@ fn the_store_copy_never_looks_and_never_installs(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn a_debug_build_never_updates(cx: &mut TestAppContext) {
+fn a_debug_build_and_one_with_changes_of_its_own_never_update(cx: &mut TestAppContext) {
     let _guard = testing::lock();
-    let rig = rig(cx, Policy::Off, "0.9.5", false);
-    rig.fake.serve("0.99.0", SIG_GOOD);
-    check(cx, &rig, true);
-    assert!(read(cx, &rig, |u| matches!(u.status(), Status::Off)));
-    assert_eq!(rig.fake.asked(), Vec::<String>::new());
+    for policy in [Policy::Off, Policy::Own] {
+        let rig = rig(cx, policy, "0.9.5", false);
+        rig.fake.serve("0.99.0", SIG_GOOD);
+        check(cx, &rig, true);
+        install(cx, &rig);
+        cx.run_until_parked();
+        assert!(read(cx, &rig, |u| matches!(u.status(), Status::Off)), "{policy:?}");
+        assert_eq!(rig.fake.asked(), Vec::<String>::new(), "{policy:?}");
+        assert_eq!(runs(&rig), Vec::<(PathBuf, String)>::new(), "{policy:?}");
+    }
 }
 
 #[gpui_kit::test]
