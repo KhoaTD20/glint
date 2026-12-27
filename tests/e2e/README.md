@@ -87,6 +87,7 @@ lines say which.
 | `command-bar` | The buttons: New folder, Copy (onto the real clipboard) and Paste (Windows names the copy), Rename (and Escape), Grid and List (the layout really changes), the palette opened from the dock and a command run from it, the View and Tools menus |
 | `zoom-layout` | Ctrl and the real wheel over a folder's row lay the folder out in tiles (the grid, at its smallest), and a notch back out is the list again; the folder and its items stay as they were each time, and out from the list goes nowhere (0.13.0 opened the folder under the pointer, and went to the one above) |
 | `dual-pane-compare` | Ctrl+Shift+D shows two named panes, a second pane can be taken elsewhere, Ctrl+Shift+M marks "Only here" items in both and unmarks, Ctrl+Shift+D closes the second pane |
+| `file-keys` | F4 zips the selected file, F3 extracts the archive into a folder named after it, F7 makes a folder in the rename box, F5 copies the selection to the other pane and F6 moves it there, from either pane (F8 is `setup.ps1`'s, as it fills the Recycle Bin) |
 | `search-inside` | Ctrl+Shift+F, a typed word, Enter: the file that holds the word is a row of the results under "Inside files", with the matching line and its number under it; Escape returns to the folder |
 | `escape-minimize` | Escape clears a search typed in the box and leaves the keyboard there (what is typed next goes in); with the box empty it minimizes the window. After Ctrl+E, with nothing typed, it goes back to the list. There it clears the selection, then minimizes |
 | `marks` | Alt+1 puts the first label (Red) on the selected file and its row says "label Red" (in its description, UI Automation's FullDescription); `label:red` in the search box finds it; a rename made by `ren` outside Glint keeps the label on the row with the new name. Fails on a dev build whose version is the installed instant search service's while that service is older than marks (0.16.1 before the bump to 0.17.0): the search goes to the service, which reads `label:red` as a name |
@@ -177,3 +178,10 @@ tests/e2e/
   packaged app's processes write to AppData in a private layer over the real folder, so deleting the run's copy of
   `state.json` uncovered the real one behind it. Whether it did depended on what that layer held from earlier runs.
   The run has had a profile of its own in the scratch folder since.
+
+## The setup program
+
+`setup.ps1 -Setup <Glint-setup.exe> -Out <folder>` installs Glint the way a person does and checks on a real Windows
+that it takes File Explorer's place and gives it back. It changes the Windows account it runs in, so it is for a PC that
+is thrown away afterwards: the setup workflow (`.github/workflows/setup.yml`) runs it, and a virtual machine will do. It
+refuses a PC that has Glint.

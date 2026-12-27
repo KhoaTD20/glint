@@ -1,6 +1,6 @@
 name: CI
 
-# Runs on every push to master and on every pull request.
+# Runs on every push to master and to a claude/ branch, and on every pull request.
 #
 #   fmt      cargo fmt --check
 #   check     clippy with warnings denied, with and without the tests, and the tests of glint-model, glint-query, glint-num,
@@ -19,7 +19,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, "claude/**"]
   pull_request:
   workflow_dispatch:
     inputs:

@@ -464,6 +464,39 @@ Add-Check 'dual-pane-compare' 'Ctrl+Shift+D shows two panes, Ctrl+F6 switches, C
     Assert-Eventually { @(Get-FileLists).Count -eq 1 } 'Ctrl+Shift+D closes the second pane'
 }
 
+Add-Check 'file-keys' 'F4 zips the selection, F3 extracts it into a folder named after the archive, F7 makes a folder, F5 copies to the other pane and F6 moves there' {
+    Select-Row 'alpha.txt'
+    Send-Key 'f4'
+    Assert-Eventually { Test-RowsShown @('alpha.zip') } 'F4 makes alpha.zip beside the file' 15
+    Select-Row 'alpha.zip'
+    Send-Key 'f3'
+    Assert-Eventually { Test-Path -LiteralPath (Get-ArenaPath 'alpha\alpha.txt') } 'F3 extracts it into the folder alpha' 15
+    Assert-Eventually { Test-RowsShown @('alpha') } 'which the list shows'
+
+    Send-Key 'f7'
+    Assert-Eventually { Get-RenameBox } 'F7 makes a folder, in the rename box'
+    Send-Key 'ctrl+a'
+    Send-Text 'made'
+    Complete-Rename
+    Assert-Eventually { Test-Path -LiteralPath (Get-ArenaPath 'made') -PathType Container } 'named as typed, on disk'
+
+    Send-Key 'ctrl+shift+d'
+    Assert-Eventually { @(Get-FileLists).Count -eq 2 } 'Ctrl+Shift+D shows two file lists'
+    Select-Row 'inbox' -List 1
+    Send-Key 'enter'
+    Assert-Eventually { Test-RowNamesAre 'inner.txt' -List 1 } 'the right pane shows inbox'
+    Select-Row 'beta.txt' -List 0
+    Send-Key 'f5'
+    Assert-Eventually { Test-Path -LiteralPath (Get-ArenaPath 'inbox\beta.txt') } 'F5 copies the file to the other pane''s folder' 10
+    Assert-True (Test-Path -LiteralPath (Get-ArenaPath 'beta.txt')) 'and the original stays'
+    Select-Row 'moveme.txt' -List 0
+    Send-Key 'f6'
+    Assert-Eventually { (Test-Path -LiteralPath (Get-ArenaPath 'inbox\moveme.txt')) -and -not (Test-Path -LiteralPath (Get-ArenaPath 'moveme.txt')) } 'F6 moves the file there' 10
+    Select-Row 'inner.txt' -List 1
+    Send-Key 'f6'
+    Assert-Eventually { (Test-Path -LiteralPath (Get-ArenaPath 'inner.txt')) -and -not (Test-Path -LiteralPath (Get-ArenaPath 'inbox\inner.txt')) } 'and from the right pane back to the left one' 10
+}
+
 # ------------------------------------------------------------------------------------------------ the one search
 
 Add-Check 'search-inside' 'Ctrl+Shift+F goes to the search box; a word and Enter list the file that holds it, with the line under it; Escape goes back' {

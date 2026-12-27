@@ -1,0 +1,216 @@
+<#
+.SYNOPSIS
+  Installs Glint with its setup program and checks, on a real Windows, that it takes File Explorer's place when asked
+  and gives it back: folders, drives, This PC, the Recycle Bin and Win+E, by the switch in Settings and by uninstalling.
+
+  It changes the Windows account it runs in (it installs, uninstalls and sets what folders open with), so it is for a
+  PC that is thrown away afterwards: the setup workflow's, or a virtual machine. It refuses a PC that has Glint.
+
+.PARAMETER Setup
+  The setup program to try.
+
+.PARAMETER Out
+  Where the log and the pictures go.
+
+.EXAMPLE
+  powershell -STA -File tests\e2e\setup.ps1 -Setup Glint-setup.exe -Out out
+#>
+param(
+    [Parameter(Mandatory = $true)][string]$Setup,
+    [Parameter(Mandatory = $true)][string]$Out
+)
+
+# As run.ps1 does: UI Automation needs Windows PowerShell 5.1 in a single-threaded apartment.
+if ($PSVersionTable.PSEdition -eq 'Core' -or [Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
+    & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -STA -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Setup $Setup -Out $Out
+    exit $LASTEXITCODE
+}
+
+. (Join-Path $PSScriptRoot 'lib\Harness.ps1')
+. (Join-Path $PSScriptRoot 'lib\App.ps1')
+
+$setupExe = (Resolve-Path -LiteralPath $Setup).Path
+New-Item -ItemType Directory -Force -Path $Out | Out-Null
+$script:E2E.Results = (Resolve-Path -LiteralPath $Out).Path
+$script:E2E.Log = Join-Path $script:E2E.Results 'setup.log'
+$dir = Join-Path $env:LOCALAPPDATA 'Glint'
+$exe = Join-Path $dir 'Glint.exe'
+$classes = 'HKCU:\Software\Classes'
+$recycleBin = '{645FF040-5081-101B-9F08-00AA002F954E}'
+$thisPc = '{20D04FE0-3AEA-1069-A2D8-08002B30309D}'
+$winE = "$classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command"
+# What a double-click runs, by whose it is.
+$places = [ordered]@{
+    'a folder'        = "$classes\Directory\shell"
+    'a drive'         = "$classes\Drive\shell"
+    'This PC'         = "$classes\CLSID\$thisPc\shell"
+    'the Recycle Bin' = "$classes\CLSID\$recycleBin\shell"
+}
+if ((Test-Path -LiteralPath $exe) -or @(Test-OtherGlintRunning).Count -gt 0) { throw 'This PC has Glint: the trial is for one that is thrown away afterwards.' }
+
+function Get-Default {
+    param([string]$Key)
+    if (-not (Test-Path -LiteralPath $Key)) { return '(none)' }
+    $value = (Get-Item -LiteralPath $Key).GetValue('')
+    if ($null -eq $value) { return '(none)' }
+    return "$value"
+}
+
+# What folders, drives and the rest open with, and Win+E, in one line to compare.
+function Get-Standing {
+    $said = foreach ($name in $places.Keys) { "$name=" + (Get-Default $places[$name]) }
+    return (@($said) + ("Win+E=" + (Get-Default $winE))) -join '; '
+}
+
+function Get-ExplorerWindows { return @([GlintE2E.Win]::WindowsOfClass('CabinetWClass') | Where-Object { $_.Visible }) }
+
+# The installed Glint, whose process a second start hands over to.
+function Find-Glint {
+    $p = @(Get-Process -Name 'Glint' -ErrorAction SilentlyContinue | Sort-Object StartTime)
+    if ($p.Count -gt 0) { $script:E2E.Pid = $p[0].Id; $script:E2E.Process = $p[0] }
+    return ($p.Count -gt 0)
+}
+
+function Save-Picture {
+    param([string]$Name)
+    $w = Get-MainWindow
+    if ($w) { [void][GlintE2E.Win]::Capture($w.Handle, (Join-Path $script:E2E.Results "$Name.png")) }
+}
+
+# Has Windows open `$Target` as a double-click does, and waits for Glint to have it in a tab called `$Tab`.
+function Assert-OpensInGlint {
+    param([string]$Target, [string]$Tab)
+    $before = (Get-ExplorerWindows).Count
+    $start = New-Object System.Diagnostics.ProcessStartInfo $Target
+    $start.UseShellExecute = $true
+    [void][System.Diagnostics.Process]::Start($start)
+    Assert-Eventually { (Get-TabTitle) -like $Tab } "$Target opens in Glint, in a tab called $Tab" 20
+    Assert-Equal (Get-ExplorerWindows).Count $before 'and File Explorer opens no window'
+}
+
+function Get-Switch {
+    foreach ($type in 'Button', 'CheckBox') {
+        $found = Find-El -Type $type -Name 'Use Glint as the main file explorer*' -Like
+        if ($found) { return $found }
+    }
+    return $null
+}
+
+# Presses the one switch in Settings, under Windows, which leaves Settings closed.
+function Switch-MainExplorer {
+    Send-Key 'ctrl+,'
+    Assert-Eventually { Get-SettingsDialog } 'Ctrl+, opens Settings' 10
+    foreach ($type in 'TabItem', 'ListItem', 'Button') {
+        $page = Find-El -Type $type -Name 'Windows' -Root (Get-SettingsDialog)
+        if ($page) { break }
+    }
+    Assert-True $page 'Settings has a page called Windows'
+    Invoke-Click $page
+    Assert-Eventually { Get-Switch } 'the page has the switch' 10
+    Start-Sleep -Milliseconds 600
+    Save-Picture 'settings-windows'
+    Invoke-Click (Get-Switch)
+}
+
+function Close-Settings {
+    Send-Key 'escape'
+    Assert-Eventually { -not (Get-SettingsDialog) } 'Escape closes Settings'
+}
+
+Add-Check 'install' 'the setup program installs Glint, and changes nothing of File Explorer''s by itself' {
+    $p = Start-Process -FilePath $setupExe -ArgumentList '/S' -PassThru
+    $null = $p.Handle
+    Assert-True ($p.WaitForExit(120000)) 'the setup program ends'
+    Assert-Equal $p.ExitCode 0 'without an error'
+    foreach ($file in 'Glint.exe', 'rg.exe', 'fd.exe', 'uninstall.exe') { Assert-True (Test-Path -LiteralPath (Join-Path $dir $file)) "$file is installed" }
+    Assert-Equal (Get-Standing) $script:Before 'folders open with what they did'
+}
+
+Add-Check 'question' 'the first start asks whether to take File Explorer''s place; agreeing takes all of it' {
+    [void](Start-Process -FilePath $exe -PassThru)
+    Assert-Eventually { (Find-Glint) -and (Get-MainWindow) } 'Glint shows its window' 60
+    Assert-Eventually { Find-El -Type Button -Name 'Use Glint' } 'it asks' 30
+    Assert-True (Find-El -Type Button -Name 'Keep File Explorer') 'and can be told no'
+    Start-Sleep -Milliseconds 700
+    Save-Picture 'question'
+    Invoke-Click (Find-El -Type Button -Name 'Use Glint')
+    foreach ($name in $places.Keys) { Assert-Eventually { (Get-Default $places[$name]) -eq 'Glint' } "$name opens with Glint" 10 }
+    Assert-Eventually { (Get-Default $winE) -like "*$exe*" } 'Win+E runs it' 10
+}
+
+Add-Check 'folder' 'Windows opens a folder in Glint' { Assert-OpensInGlint "$env:SystemRoot\Web" 'Web' }
+Add-Check 'drive' 'Windows opens a drive in Glint' { Assert-OpensInGlint 'C:\' '*C:*' }
+Add-Check 'this-pc' 'Windows opens This PC in Glint' { Assert-OpensInGlint "::$thisPc" 'This PC' }
+Add-Check 'recycle-bin' 'Windows opens the Recycle Bin in Glint' { Assert-OpensInGlint "::$recycleBin" 'Recycle Bin' }
+
+Add-Check 'win-e' 'Win+E brings Glint, not File Explorer' {
+    $before = (Get-ExplorerWindows).Count
+    $main = Get-MainWindow
+    # Out of the way first: another window is in front.
+    $other = Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/k title other' -PassThru
+    try {
+        Assert-Eventually { [GlintE2E.Win]::Foreground() -ne $main.Handle } 'another window is in front' 10
+        [GlintE2E.Win]::Chord([uint16[]]@(0x5B, 0x45))
+        Assert-Eventually { (Find-Glint) -and (@(Get-AppWindows | Where-Object { $_.Handle -eq [GlintE2E.Win]::Foreground() }).Count -gt 0) } 'Glint comes to the front' 15
+        Assert-Equal (Get-ExplorerWindows).Count $before 'and File Explorer opens no window'
+    }
+    finally { if (-not $other.HasExited) { $other.Kill() } }
+}
+
+Add-Check 'meters' 'the sidebar says how busy the PC is' {
+    Assert-Eventually { Find-El -Type Group -Name 'PC status' } 'the sidebar has the lines' 10
+    $said = { @(Find-Els -Type Group -Root (Find-El -Type Group -Name 'PC status') | ForEach-Object { $_.Current.Name }) }
+    Assert-Eventually { @(& $said | Where-Object { $_ -match '^CPU \d+%' }).Count -eq 1 } 'the processor has a number' 15
+    Assert-Eventually { @(& $said | Where-Object { $_ -match '^RAM ' }).Count -eq 1 } 'so has the memory'
+    $script:Notes += 'meters: ' + ((& $said) -join ' | ')
+    Save-Picture 'meters'
+}
+
+Add-Check 'f8' 'F8 puts a file in the Recycle Bin' {
+    $arena = Join-Path $env:TEMP 'glint-setup-trial'
+    New-Item -ItemType Directory -Force -Path $arena | Out-Null
+    $file = Join-Path $arena 'thrown away.txt'
+    Set-Content -LiteralPath $file -Value 'x'
+    Open-Path $arena
+    Assert-Eventually { Test-RowsShown @('thrown away.txt') } 'the list shows the file' 10
+    Select-Row 'thrown away.txt'
+    Send-Key 'f8'
+    Assert-Eventually { -not (Test-Path -LiteralPath $file) } 'the file leaves the folder' 10
+    $bin = (New-Object -ComObject Shell.Application).Namespace(10)
+    Assert-Eventually { @($bin.Items() | Where-Object { $_.Name -like 'thrown away*' }).Count -eq 1 } 'and is in the Recycle Bin' 10
+}
+
+Add-Check 'switch-off' 'the switch in Settings gives everything back to File Explorer, and takes it again' {
+    Switch-MainExplorer
+    Assert-Eventually { (Get-Standing) -eq $script:Before } "everything is as it was: $($script:Before)" 10
+    Start-Sleep -Milliseconds 500
+    Invoke-Click (Get-Switch)
+    foreach ($name in $places.Keys) { Assert-Eventually { (Get-Default $places[$name]) -eq 'Glint' } "$name opens with Glint again" 10 }
+    Close-Settings
+}
+
+Add-Check 'uninstall' 'uninstalling gives everything back too' {
+    [void](Start-Process -FilePath (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -PassThru)
+    # It goes on from a copy of itself.
+    Assert-Eventually { -not (Test-Path -LiteralPath $exe) } 'Glint.exe is gone' 60
+    Assert-Eventually { (Get-Standing) -eq $script:Before } "everything is as it was: $($script:Before)" 20
+    Assert-Equal @(Test-OtherGlintRunning).Count 0 'no Glint runs'
+}
+
+$script:Notes = @()
+$script:Before = Get-Standing
+Write-Log "before: $($script:Before)"
+# The harness starts no app here, so none that ends stops the run.
+foreach ($check in $script:Checks) { $check.EndsApp = $true }
+foreach ($check in @($script:Checks)) {
+    Invoke-Checks -Only @($check.Name)
+    $done = @($script:Results | Where-Object { $_.Name -eq $check.Name })[-1]
+    if ($done.Status -ne 'PASS') { $script:Notes += 'standing after ' + $check.Name + ': ' + (Get-Standing) }
+}
+
+Write-Host '==== results ===='
+$lines = @($script:Results | ForEach-Object { '{0,-5} {1,-12} {2,5}s  {3}' -f $_.Status, $_.Name, $_.Seconds, $_.Detail }) + $script:Notes
+$lines | ForEach-Object { Write-Host $_ }
+Set-Content -LiteralPath (Join-Path $script:E2E.Results 'results.txt') -Value $lines -Encoding UTF8
+if (@($script:Results | Where-Object { $_.Status -eq 'FAIL' }).Count -gt 0) { exit 1 }
+exit 0
