@@ -306,7 +306,9 @@ fn agreeing_to_the_offer_does_what_the_switch_does(cx: &mut TestAppContext) {
     visual.update(|window, cx| integration::offer_with(backend, window, cx));
     settle(&mut visual, |visual| has(visual, "Use Glint instead of File Explorer?"));
     click(&mut visual, "use-glint");
-    settle(&mut visual, |visual| has(visual, "Glint is now the main file explorer"));
+    // It says that it did, and how to go back.
+    settle(&mut visual, |visual| testing::notices(visual) == 1);
+    assert!(!has(&mut visual, "Use Glint instead of File Explorer?"));
     assert_eq!(fake.calls(), ["set_explorer_integration true true Some(true)"]);
     let now = settings(&mut visual);
     assert!(now.file_dialogs.on && now.startup.keep_in_tray && now.startup.start_with_windows);
