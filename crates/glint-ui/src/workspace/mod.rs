@@ -327,11 +327,7 @@ impl Workspace {
         }
 
         let mosaic = MosaicHand::default();
-        let tabs = cx.new(|cx| {
-            let mut tabs = TabStrip::new(window, cx);
-            tabs.stand_over(&mosaic);
-            tabs
-        });
+        let tabs = Self::tabs_over(&mosaic, window, cx);
         let address = cx.new(|cx| AddressBar::new(window, cx));
         let sidebar = cx.new(|cx| Sidebar::new(window, cx));
         let meters = cx.new(|cx| Meters::new(&sidebar, cx));
@@ -418,6 +414,15 @@ impl Workspace {
         this.follow_frame(window, cx);
         this.keep_notices_clear(cx);
         this
+    }
+
+    /// The tabs, which can be carried over the folders of `mosaic`.
+    fn tabs_over(mosaic: &MosaicHand, window: &mut Window, cx: &mut Context<Self>) -> Entity<TabStrip> {
+        cx.new(|cx| {
+            let mut tabs = TabStrip::new(window, cx);
+            tabs.stand_over(mosaic);
+            tabs
+        })
     }
 
     /// Gives the window the frame that goes with the theme, when it has another.

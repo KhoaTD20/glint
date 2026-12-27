@@ -673,7 +673,7 @@ fn f3_without_an_archive_selected_says_to_select_one(cx: &mut TestAppContext) {
     h.run(cx, |e, cx| e.select_only(Some(Path::new("C:\\a\\one.txt")), cx));
     h.task(cx, Explorer::extract_selected);
     assert_eq!(h.said(), [ArchiveNotice::NoArchive]);
-    assert!(h.disk.extractions().is_empty());
+    assert_eq!(h.disk.extractions(), Vec::new());
 }
 
 /// F4: a zip file beside what is selected.

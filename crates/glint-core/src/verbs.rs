@@ -391,10 +391,9 @@ mod imp {
                 return Ok(ours);
             }
             let is_free = |place: &str| registry::get(&self.verbs_of(place), "").is_none();
-            let mut changed = false;
-            if installed && is_free(DRIVES) {
+            let mut changed = installed && is_free(DRIVES);
+            if changed {
                 self.take_default_of(DRIVES)?;
-                changed = true;
             }
             for (place, target) in NAMED {
                 if installed && is_free(place) {

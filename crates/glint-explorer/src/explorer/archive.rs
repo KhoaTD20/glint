@@ -505,7 +505,7 @@ impl Explorer {
     /// [`ArchiveNotice::Extracted`] offers to open it.
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
     pub fn extract_here(&mut self, path: &Path, cx: &mut Context<Self>) -> Task<()> {
-        let extracted = self.extract_beside(self.active_tab_id(), path.to_path_buf(), Vec::new(), cx);
+        let extracted = Self::extract_beside(self.active_tab_id(), path.to_path_buf(), Vec::new(), cx);
         cx.spawn(async move |_, _| {
             extracted.await.ok();
         })
@@ -566,7 +566,7 @@ impl Explorer {
             for archive in archives {
                 let beside = made.iter().filter(|made| made.parent() == archive.parent());
                 let beside = beside.cloned().collect();
-                let Ok(extracted) = this.update(cx, |this, cx| this.extract_beside(tab, archive, beside, cx)) else {
+                let Ok(extracted) = this.update(cx, |_, cx| Self::extract_beside(tab, archive, beside, cx)) else {
                     return;
                 };
                 match extracted.await {
@@ -582,7 +582,6 @@ impl Explorer {
     /// Extracts the archive file at `path` as [`Explorer::extract_here`] says, for `tab`, and shows what it made
     /// selected there, with what is in `beside`. Resolves the folder (or the one file) it made.
     fn extract_beside(
-        &self,
         tab: TabId,
         path: PathBuf,
         beside: Vec<PathBuf>,

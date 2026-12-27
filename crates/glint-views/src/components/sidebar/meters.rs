@@ -159,7 +159,7 @@ impl Meters {
     }
 
     /// A line: `name`, a bar and the percent of `used` that is in use, with `detail` in its tooltip.
-    fn line(&self, line: Line, slim: Option<Slim>, t: &theme::Tokens, cx: &App) -> AnyElement {
+    fn line(line: Line, slim: Option<Slim>, t: &theme::Tokens, cx: &App) -> AnyElement {
         let Line {
             id,
             name,
@@ -287,7 +287,7 @@ impl Render for Meters {
             // For translators: the graphics card's memory, beside CPU and RAM. There is room for about five letters.
             graphics.map(|graphics| Line::of_memory("meter-vram", t!("VRAM"), IconName::Monitor, Some(graphics))),
         ];
-        let lines = lines.into_iter().flatten().map(|line| self.line(line, slim, &t, cx));
+        let lines = lines.into_iter().flatten().map(|line| Self::line(line, slim, &t, cx));
         let inner = col()
             .id("sidebar-meters")
             .role(Role::Group)

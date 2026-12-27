@@ -379,7 +379,7 @@ fn start_after_first_folder(
             {
                 let meters = workspace.read(cx).meters().clone();
                 main.update(cx, |_, window, cx| {
-                    meters.update(cx, |meters, cx| meters.start(window, cx))
+                    meters.update(cx, |meters, cx| meters.start(window, cx));
                 })
                 .ok();
             }
