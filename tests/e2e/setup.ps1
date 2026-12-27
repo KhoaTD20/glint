@@ -85,6 +85,8 @@ function Assert-OpensInGlint {
     $start.UseShellExecute = $true
     [void][System.Diagnostics.Process]::Start($start)
     Assert-Eventually { (Get-TabTitle) -like $Tab } "$Target opens in Glint, in a tab called $Tab" 20
+    # Time for one of its windows to come up beside it.
+    Start-Sleep -Seconds 1
     Assert-Equal @(Get-ExplorerWindows).Count $before 'and File Explorer opens no window'
 }
 
@@ -149,12 +151,18 @@ Add-Check 'recycle-bin' 'Windows opens the Recycle Bin in Glint' { Assert-OpensI
 Add-Check 'win-e' 'Win+E brings Glint, not File Explorer' {
     $before = @(Get-ExplorerWindows).Count
     $main = Get-MainWindow
+    Assert-True ((Get-TabTitle) -ne 'This PC') 'Glint shows something else than what Win+E opens'
     # Out of the way first: another window is in front.
     $other = Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/k title other' -PassThru
     try {
         Assert-Eventually { [GlintE2E.Win]::Foreground() -ne $main.Handle } 'another window is in front' 10
+        Start-Sleep -Milliseconds 700
+        $front = [GlintE2E.Win]::Foreground()
+        Assert-True ($front -ne [IntPtr]::Zero -and $front -ne $main.Handle) 'and stays there'
         [GlintE2E.Win]::Chord([uint16[]]@(0x5B, 0x45))
         Assert-Eventually { (Find-Glint) -and (@(Get-AppWindows | Where-Object { $_.Handle -eq [GlintE2E.Win]::Foreground() }).Count -gt 0) } 'Glint comes to the front' 15
+        Assert-Eventually { (Get-TabTitle) -eq 'This PC' } 'with This PC' 10
+        Start-Sleep -Seconds 1
         Assert-Equal @(Get-ExplorerWindows).Count $before 'and File Explorer opens no window'
     }
     finally { if (-not $other.HasExited) { $other.Kill() } }

@@ -486,8 +486,11 @@ Add-Check 'file-keys' 'F4 zips the selection, F3 extracts it into a folder named
 
     Send-Key 'ctrl+shift+d'
     Assert-Eventually { @(Get-FileLists).Count -eq 2 } 'Ctrl+Shift+D shows two file lists'
-    Select-Row 'inbox' -List 1
-    Send-Key 'enter'
+    # The pane comes back where it was closed, which is inbox after dual-pane-compare.
+    if (-not (Test-RowNamesAre 'inner.txt' -List 1)) {
+        Select-Row 'inbox' -List 1
+        Send-Key 'enter'
+    }
     Assert-Eventually { Test-RowNamesAre 'inner.txt' -List 1 } 'the right pane shows inbox'
     Select-Row 'beta.txt' -List 0
     Send-Key 'f5'
