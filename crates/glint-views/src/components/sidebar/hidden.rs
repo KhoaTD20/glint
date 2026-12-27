@@ -60,6 +60,7 @@ fn name_of(part: &SidebarPart, cx: &App) -> SharedString {
         SidebarPart::Section(section) => t!(section.title()),
         SidebarPart::Workspaces => t!("Workspaces"),
         SidebarPart::AddConnection => t!("Add a connection"),
+        SidebarPart::Meters => t!(super::meters::TITLE),
         SidebarPart::Foot(foot) => t!(foot.title()),
         SidebarPart::Plugin(place) => {
             let location = Location::Place(Place::Plugin(*place));

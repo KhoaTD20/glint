@@ -6,7 +6,7 @@ Glint shows the Recycle Bin as a place of its own: under the drives in the sideb
 
 Windows keeps each deleted item as a file or folder named `$R…` in the hidden `$Recycle.Bin\<your account's SID>` folder of its drive, next to a `$I…` record with the same ending, which holds the path it was deleted from, when, and its size. Glint asks the shell for the Recycle Bin's items, every drive's (and those of a folder like Documents that's kept on another drive or a server), then reads each one's `$I` record: version 1 from Windows Vista to 8.1, version 2 from Windows 10 on. An item without a readable record isn't listed; File Explorer leaves it out too.
 
-Nothing watches the Recycle Bin. Glint reads it again after it deletes, restores or empties anything, when its window comes back to the front, and with `F5`.
+Nothing watches the Recycle Bin. Glint reads it again after it deletes, restores or empties anything, when its window comes back to the front, and with `Ctrl+R`.
 
 ## Restoring
 

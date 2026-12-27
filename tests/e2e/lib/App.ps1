@@ -166,7 +166,7 @@ function Reset-App {
         if (-not (Wait-Until -Seconds 6 -Cond { (Get-TabTitle) -eq $script:ArenaLeaf })) { throw 'could not get back to the arena folder' }
     }
     Reset-Arena
-    Send-Key 'f5'
+    Send-Key 'ctrl+r'
     $expected = Get-ArenaNames
     if (-not (Wait-Until -Seconds 8 -Cond { @(Get-RowNames).Count -eq $expected.Count -and (Test-RowsShown $expected) })) {
         throw ("the arena's listing is not as expected: " + ((Get-RowNames) -join ', '))

@@ -439,7 +439,7 @@ Add-Check 'zoom-layout' 'Ctrl and the wheel over a folder change the layout (lis
 
 # ------------------------------------------------------------------------------------------------ dual pane, compare
 
-Add-Check 'dual-pane-compare' 'Ctrl+Shift+D shows two panes, F6 switches, Ctrl+Shift+M marks what differs, both toggle off' {
+Add-Check 'dual-pane-compare' 'Ctrl+Shift+D shows two panes, Ctrl+F6 switches, Ctrl+Shift+M marks what differs, both toggle off' {
     Send-Key 'ctrl+shift+d'
     Assert-Eventually { @(Get-FileLists).Count -eq 2 } 'Ctrl+Shift+D shows two file lists'
     Assert-True (Find-El -Type Tab -Name 'Left pane tabs') "the left pane's tabs are named"
@@ -458,7 +458,7 @@ Add-Check 'dual-pane-compare' 'Ctrl+Shift+D shows two panes, F6 switches, Ctrl+S
     Send-Key 'ctrl+shift+m'
     Assert-Eventually { -not (Find-El -Type Group -Name 'Only here: alpha.txt') } 'a second Ctrl+Shift+M takes the marks off'
 
-    Send-Key 'f6'
+    Send-Key 'ctrl+f6'
     Start-Sleep -Milliseconds 300
     Send-Key 'ctrl+shift+d'
     Assert-Eventually { @(Get-FileLists).Count -eq 1 } 'Ctrl+Shift+D closes the second pane'
@@ -509,7 +509,7 @@ Add-Check 'search-history' 'a folder opened from search results: Backspace bring
     Assert-Eventually { Test-RowNamesAre 'inner.txt' } 'which lists its file again'
 }
 
-Add-Check 'escape-minimize' 'Escape clears the search and leaves the keyboard in the box; with nothing to clear, in the box or in the list, it minimizes the window; after F3 with nothing typed it goes back to the list first' {
+Add-Check 'escape-minimize' 'Escape clears the search and leaves the keyboard in the box; with nothing to clear, in the box or in the list, it minimizes the window; after Ctrl+E with nothing typed it goes back to the list first' {
     $main = (Get-MainWindow).Handle
     Send-Key 'ctrl+f'
     Assert-Eventually { Find-El -Type Edit -Name 'Search * and its subfolders.' -Like } 'Ctrl+F puts the keyboard in the search box'
@@ -525,8 +525,8 @@ Add-Check 'escape-minimize' 'Escape clears the search and leaves the keyboard in
     Set-Foreground
 
     Select-Row 'alpha.txt'
-    Send-Key 'f3'
-    Assert-Eventually { Find-El -Type Group -Name 'Search filters' } 'F3 puts the keyboard in the search box, with its hints open'
+    Send-Key 'ctrl+e'
+    Assert-Eventually { Find-El -Type Group -Name 'Search filters' } 'Ctrl+E puts the keyboard in the search box, with its hints open'
     Send-Key 'escape'
     Assert-Eventually { -not (Find-El -Type Group -Name 'Search filters') } 'Escape with nothing typed closes them'
     Send-Key 'down'

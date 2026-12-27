@@ -2746,6 +2746,25 @@ msgid "Rename several, with find and replace"
 msgstr "Zmień nazwy wielu elementów z wyszukiwaniem i zamianą"
 
 #: crates/glint-kit/src/actions.rs
+msgid "Extract the selected archives, each into a folder named after it"
+msgstr "Wypakuj zaznaczone archiwa, każde do folderu o jego nazwie"
+
+#: crates/glint-kit/src/actions.rs
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Compress the selection to a zip file"
+msgstr "Skompresuj zaznaczenie do pliku ZIP"
+
+#: crates/glint-kit/src/actions.rs
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Copy the selection to the other pane"
+msgstr "Kopiuj zaznaczenie do drugiego panelu"
+
+#: crates/glint-kit/src/actions.rs
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Move the selection to the other pane"
+msgstr "Przenieś zaznaczenie do drugiego panelu"
+
+#: crates/glint-kit/src/actions.rs
 msgid "To the Recycle Bin (Shift: for good)"
 msgstr "Do Kosza (Shift: trwale)"
 
@@ -6085,14 +6104,10 @@ msgstr "Brak pasujących folderów"
 msgid "Up (Alt+Up, Ctrl+Backspace)"
 msgstr "W górę (Alt+Up, Ctrl+Backspace)"
 
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/glint-views/src/components/address_bar/mod.rs
-#: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
-#: crates/glint-views/src/dialogs/history/chrome.rs
-#: crates/glint-views/src/dialogs/timeline/chrome.rs
-#: crates/glint-views/src/dialogs/versions.rs
-#: crates/glint-views/src/dialogs/xray.rs
-msgid "Refresh (F5)"
-msgstr "Odśwież (F5)"
+msgid "Refresh ({0})"
+msgstr "Odśwież ({0})"
 
 #: crates/glint-views/src/components/address_bar/mod.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -6663,12 +6678,22 @@ msgstr "Kopiuj ({0})"
 msgid "Copy to the other pane"
 msgstr "Kopiuj do drugiego panelu"
 
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/glint-views/src/components/command_bar/groups.rs
+msgid "Copy to the other pane ({0})"
+msgstr "Kopiuj do drugiego panelu ({0})"
+
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Move to the other pane"
 msgstr "Przenieś do drugiego panelu"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/glint-views/src/components/command_bar/groups.rs
+msgid "Move to the other pane ({0})"
+msgstr "Przenieś do drugiego panelu ({0})"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/glint-views/src/components/command_bar/groups.rs
@@ -9783,10 +9808,6 @@ msgid "Resize the panes"
 msgstr "Zmień rozmiar paneli"
 
 #: crates/glint-views/src/components/palette/commands/files.rs
-msgid "Compress the selection to a zip file"
-msgstr "Skompresuj zaznaczenie do pliku ZIP"
-
-#: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Extract “{name}” here"
 msgstr "Wypakuj „{name}” tutaj"
 
@@ -9823,14 +9844,6 @@ msgstr "Eksportuj oznaczenia…"
 msgid "Labels, tags and comments into one file, for XYplorer too"
 msgstr ""
 "Etykiety, tagi i komentarze w jednym pliku, również dla programu XYplorer"
-
-#: crates/glint-views/src/components/palette/commands/files.rs
-msgid "Copy the selection to the other pane"
-msgstr "Kopiuj zaznaczenie do drugiego panelu"
-
-#: crates/glint-views/src/components/palette/commands/files.rs
-msgid "Move the selection to the other pane"
-msgstr "Przenieś zaznaczenie do drugiego panelu"
 
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Open this folder in {name}"
@@ -13523,11 +13536,52 @@ msgstr "Wymaga Glint zainstalowanego za pomocą instalatora lub Scoop"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Folders and Win+E open here, other programs' Open and Save dialogs show "
-"Glint, and Glint waits in the tray from when you sign in"
+"Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, "
+"other programs' Open and Save dialogs will show Glint, and Glint will start "
+"with Windows and wait in the tray. To go back to File Explorer at any time, "
+"turn off “Use Glint as the main file explorer” in Settings, under Windows. "
+"Uninstalling Glint gives everything back too."
 msgstr ""
-"Foldery i Win+E otwierają się tutaj, okna otwierania i zapisywania innych "
-"programów pokazują Glint, a Glint czeka w zasobniku od zalogowania"
+"Foldery, dyski, Ten komputer, Kosz i Win+E będą otwierać się w Glint, okna "
+"otwierania i zapisywania innych programów będą pokazywać Glint, a Glint "
+"będzie uruchamiać się z systemem Windows i czekać w zasobniku. Aby w "
+"dowolnej chwili wrócić do Eksploratora plików, wyłącz „Używaj Glint jako "
+"głównego eksploratora plików” w Ustawieniach, w sekcji Windows. "
+"Odinstalowanie Glint także przywraca wszystko."
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Use Glint instead of File Explorer?"
+msgstr "Używać Glint zamiast Eksploratora plików?"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Keep File Explorer"
+msgstr "Zostaw Eksplorator plików"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Use Glint"
+msgstr "Używaj Glint"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"To go back to File Explorer, turn off “Use Glint as the main file explorer” "
+"in Settings, under Windows."
+msgstr ""
+"Aby wrócić do Eksploratora plików, wyłącz „Używaj Glint jako głównego "
+"eksploratora plików” w Ustawieniach, w sekcji Windows."
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Glint is now the main file explorer"
+msgstr "Glint jest teraz głównym eksploratorem plików"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"Folders, drives, This PC, the Recycle Bin and Win+E open here, other "
+"programs' Open and Save dialogs show Glint, and Glint waits in the tray from "
+"when you sign in"
+msgstr ""
+"Foldery, dyski, Ten komputer, Kosz i Win+E otwierają się tutaj, okna "
+"otwierania i zapisywania innych programów pokazują Glint, a Glint czeka w "
+"zasobniku od zalogowania"
 
 #. “Quick search” is the page of Settings with the switches “Keep running in the tray” and “Start with Windows”, which stay on.
 #: crates/glint-views/src/components/settings/integration.rs
@@ -13590,12 +13644,13 @@ msgstr "Domyślnie otwieraj foldery w Glint"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Double-clicking a folder in File Explorer or on the desktop opens it here. "
-"Drives, This PC, the Recycle Bin and libraries stay in File Explorer."
+"Double-clicking a folder or a drive in File Explorer, or a folder, This PC "
+"or the Recycle Bin on the desktop, opens it here. Libraries, Control Panel "
+"and phones stay in File Explorer."
 msgstr ""
-"Dwukrotne kliknięcie folderu w Eksploratorze plików lub na Pulpicie otwiera "
-"go tutaj. Dyski, Ten komputer, Kosz i biblioteki pozostają w Eksploratorze "
-"plików."
+"Dwukrotne kliknięcie folderu lub dysku w Eksploratorze plików albo folderu, "
+"Tego komputera lub Kosza na Pulpicie otwiera go tutaj. Biblioteki, Panel "
+"sterowania i telefony pozostają w Eksploratorze plików."
 
 #: crates/glint-views/src/components/settings/integration.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -15376,6 +15431,29 @@ msgstr "Nic w przeszukiwanych przez Glint miejscach nie ma tagu „{tag}”"
 #: crates/glint-views/src/components/sidebar/interact.rs
 msgid "Couldn't find what has the tag “{tag}”"
 msgstr "Nie udało się znaleźć elementów z tagiem „{tag}”"
+
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "PC status"
+msgstr "Stan komputera"
+
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "{used} of {total} in use"
+msgstr "{used} z {total} w użyciu"
+
+#. the processor, in the sidebar's list of how busy the PC is. There is room for about five letters.
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "CPU"
+msgstr "CPU"
+
+#. the PC's memory, beside CPU and VRAM. There is room for about five letters.
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "RAM"
+msgstr "RAM"
+
+#. the graphics card's memory, beside CPU and RAM. There is room for about five letters.
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "VRAM"
+msgstr "VRAM"
 
 #: crates/glint-views/src/components/sidebar/pins.rs
 msgid "Move to Quick access"
@@ -17963,6 +18041,14 @@ msgstr "Zmień folder…"
 #: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
 msgid "Clean up another folder"
 msgstr "Oczyść inny folder"
+
+#: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
+#: crates/glint-views/src/dialogs/history/chrome.rs
+#: crates/glint-views/src/dialogs/timeline/chrome.rs
+#: crates/glint-views/src/dialogs/versions.rs
+#: crates/glint-views/src/dialogs/xray.rs
+msgid "Refresh (F5)"
+msgstr "Odśwież (F5)"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
 msgid "What to look for"
@@ -22130,6 +22216,11 @@ msgstr ""
 "System Windows blokuje zapis w folderze w drugim panelu: otwórz tam inny, "
 "aby do niego skopiować"
 
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/glint-views/src/notices.rs
+msgid "Show two panes first ({0})"
+msgstr "Najpierw pokaż dwa panele ({0})"
+
 #: crates/glint-views/src/notices.rs
 msgid "Open a folder in the other pane first"
 msgstr "Najpierw otwórz folder w drugim panelu"
@@ -22530,6 +22621,14 @@ msgid "{doing}…"
 msgstr "{doing}…"
 
 #: crates/glint-views/src/notices.rs
+msgid "A zip, 7z, rar or tar file, for example."
+msgstr "Na przykład plik ZIP, 7z, RAR lub TAR."
+
+#: crates/glint-views/src/notices.rs
+msgid "Select an archive to extract"
+msgstr "Zaznacz archiwum do wypakowania"
+
+#: crates/glint-views/src/notices.rs
 msgid "They took a moment to extract: drag them again."
 msgstr "Wypakowanie zajęło chwilę: przeciągnij je ponownie."
 
@@ -22919,6 +23018,22 @@ msgstr "Zezwól…"
 msgid "The plugin “{name}” needs {engine}, which runs its code."
 msgstr ""
 "Wtyczka „{name}” potrzebuje programu {engine}, który uruchamia jej kod."
+
+#~ msgid ""
+#~ "Folders and Win+E open here, other programs' Open and Save dialogs show "
+#~ "Glint, and Glint waits in the tray from when you sign in"
+#~ msgstr ""
+#~ "Foldery i Win+E otwierają się tutaj, okna otwierania i zapisywania innych "
+#~ "programów pokazują Glint, a Glint czeka w zasobniku od zalogowania"
+
+#~ msgid ""
+#~ "Double-clicking a folder in File Explorer or on the desktop opens it "
+#~ "here. Drives, This PC, the Recycle Bin and libraries stay in File "
+#~ "Explorer."
+#~ msgstr ""
+#~ "Dwukrotne kliknięcie folderu w Eksploratorze plików lub na Pulpicie "
+#~ "otwiera go tutaj. Dyski, Ten komputer, Kosz i biblioteki pozostają w "
+#~ "Eksploratorze plików."
 
 #~ msgid "Hide sections and places, or put them in another order"
 #~ msgstr "Ukryj sekcje i miejsca lub zmień ich kolejność"

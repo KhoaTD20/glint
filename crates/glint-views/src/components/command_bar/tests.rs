@@ -921,7 +921,7 @@ fn the_new_menu_lists_a_folder_a_text_document_and_the_kinds_windows_makes() {
             "Compressed (zipped) Folder"
         ]
     );
-    assert_eq!(entry(&nodes, "Folder").hint.as_deref(), Some("Ctrl+Shift+N"));
+    assert_eq!(entry(&nodes, "Folder").hint.as_deref(), Some("F7"));
     assert_eq!(
         entry(&nodes, "Microsoft Word Document").run,
         Run::Ask(MenuEvent::NewOfKind { ext: ".docx".into() })
@@ -1604,10 +1604,7 @@ fn the_tooltips_name_the_keys_the_bindings_table_gives_each_action() {
     let _guard = testing::lock();
     testing::set_rtl(false);
     for (sentence, expected) in [
-        (
-            keyed("New folder ({0})", &[&actions::NewFolder]),
-            "New folder (Ctrl+Shift+N)",
-        ),
+        (keyed("New folder ({0})", &[&actions::NewFolder]), "New folder (F7)"),
         (keyed("Cut ({0})", &[&actions::Cut]), "Cut (Ctrl+X)"),
         (keyed("Copy ({0})", &[&actions::Copy]), "Copy (Ctrl+C)"),
         (keyed("Paste ({0})", &[&actions::Paste]), "Paste (Ctrl+V)"),

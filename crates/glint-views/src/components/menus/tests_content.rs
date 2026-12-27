@@ -126,7 +126,7 @@ fn a_new_folder_for_the_items_is_among_the_rows_of_several_and_in_more_for_one()
     let gather = find(&menu, row).expect("the row");
     let items = both.to_vec();
     assert_eq!(gather.run, Run::Ask(MenuEvent::PutInNewFolder { items }));
-    assert_eq!((gather.disabled, gather.hint.as_deref()), (false, Some("F7")));
+    assert_eq!((gather.disabled, gather.hint.as_deref()), (false, Some("Shift+F7")));
     for one in both {
         let menu = item_menu(std::slice::from_ref(&one), &ctx());
         assert!(!top(&menu).contains(&row.to_string()));

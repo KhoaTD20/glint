@@ -505,7 +505,8 @@ impl Explorer {
                 Some(other) if other.find.is_none() && Self::shared_notice(other.server(), cx) => {
                     return Task::ready(());
                 }
-                _ => OtherPane::NoFolder,
+                Some(_) => OtherPane::NoFolder,
+                None => OtherPane::OnlyOne,
             };
             cx.emit(ExplorerEvent::Operation(OpNotice::OtherPane(why)));
             return Task::ready(());

@@ -182,6 +182,7 @@ const ICONS_THE_SKELETON_DRAWS: &[IconName] = &[
     IconName::CopyPlus,
     IconName::CornerDownLeft,
     IconName::Cpu,
+    IconName::MemoryStick,
     IconName::Database,
     IconName::DatabaseBackup,
     IconName::Dices,

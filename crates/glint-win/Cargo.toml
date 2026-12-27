@@ -100,6 +100,8 @@ windows = { workspace = true, features = [
     "Win32_System_WinRT_Pdf",
     # The user's SID and a folder's owner (security.rs), by which the user's folder in a Recycle Bin is known.
     "Win32_Security_Authorization",
+    # How much of the graphics card's memory is in use, by its performance counters (load.rs).
+    "Win32_System_Performance",
     # Staying awake while files are copied (power.rs). GPUI builds this already, so the build's features don't change.
     "Win32_System_Power",
 ] }

@@ -227,6 +227,8 @@ pub enum SidebarPart {
     Workspaces,
     /// The "Add a connection" row.
     AddConnection,
+    /// How busy this PC is (its processor, memory and graphics memory), over the foot.
+    Meters,
     /// One of the buttons at the foot of the sidebar.
     Foot(SidebarFoot),
 }
@@ -251,6 +253,7 @@ impl SidebarPart {
             SidebarPart::Section(section) => section.code(),
             SidebarPart::Workspaces => "workspaces",
             SidebarPart::AddConnection => "addConnection",
+            SidebarPart::Meters => "meters",
             SidebarPart::Foot(foot) => foot.code(),
         }
     }
@@ -291,6 +294,7 @@ mod tests {
             SidebarPart::RecycleBin,
             SidebarPart::Workspaces,
             SidebarPart::AddConnection,
+            SidebarPart::Meters,
         ]
         .into_iter()
         .chain(known.map(SidebarPart::Known))

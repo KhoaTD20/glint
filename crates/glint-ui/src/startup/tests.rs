@@ -179,8 +179,8 @@ fn a_secondary_window_opens_its_own_folder_whole_and_a_launch_what_it_names() {
 }
 
 #[test]
-fn a_secondary_window_brings_up_only_the_file_dialog_jump_for_its_own_folder() {
-    assert_eq!(services(true), &[Service::DialogJump]);
+fn a_secondary_window_brings_up_only_its_meters_and_the_file_dialog_jump_for_its_own_folder() {
+    assert_eq!(services(true), &[Service::Meters, Service::DialogJump]);
     assert_eq!(services(false), Service::ALL, "the main window has every one");
 }
 

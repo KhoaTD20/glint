@@ -2007,19 +2007,16 @@ fn explorer_tsx_keys_beyond_the_shortcut_sheet_are_bound_in_the_window(cx: &mut 
     let (mut visual, workspace) = open_workspace(cx, false);
     focus_window(&mut visual, &workspace);
     let has = |keys: &[String], wanted: &[&str]| wanted.iter().all(|key| keys.iter().any(|k| k == key));
-    // Ctrl+E and F3 find, Alt+D and F4 type a path, Ctrl+R refreshes: next to Ctrl+F, Ctrl+L and F5.
+    // Ctrl+E finds, Alt+D types a path: next to Ctrl+F and Ctrl+L. Ctrl+R refreshes.
     assert!(has(
         &keys_for(&mut visual, &workspace, &actions::SearchHere),
-        &["ctrl-f", "ctrl-e", "f3"]
+        &["ctrl-f", "ctrl-e"]
     ));
     assert!(has(
         &keys_for(&mut visual, &workspace, &actions::FocusAddress),
-        &["ctrl-l", "alt-d", "f4"]
+        &["ctrl-l", "alt-d"]
     ));
-    assert!(has(
-        &keys_for(&mut visual, &workspace, &actions::Refresh),
-        &["f5", "ctrl-r"]
-    ));
+    assert!(has(&keys_for(&mut visual, &workspace, &actions::Refresh), &["ctrl-r"]));
     // Ctrl+Shift+9 for columns; the grid zooms on Ctrl++ and Ctrl+_ as well as Ctrl+= and Ctrl+-.
     assert!(has(
         &keys_for(&mut visual, &workspace, &actions::ColumnsView),
@@ -2045,14 +2042,14 @@ fn the_keys_do_what_they_are_bound_to(cx: &mut TestAppContext) {
     visual.run_until_parked();
     let view = visual.update(|_, cx| explorer::explorer(cx).read(cx).active_tab().map(|t| t.view));
     assert_eq!(view, Some(ViewMode::Columns));
-    // F4 opens the address for typing.
+    // Alt+D opens the address for typing.
     let editing = |visual: &mut VisualTestContext, workspace: &Entity<Workspace>| {
         visual.update(|_, cx| workspace.read(cx).address.read(cx).is_editing())
     };
     assert!(!editing(&mut visual, &workspace));
-    visual.update(|window, cx| window.press("f4", cx));
+    visual.update(|window, cx| window.press("alt-d", cx));
     visual.run_until_parked();
-    assert!(editing(&mut visual, &workspace), "F4 types a path");
+    assert!(editing(&mut visual, &workspace), "Alt+D types a path");
 }
 
 /// Windows repeats a key that is held. The repeats neither close Quick Look nor open it again, whether the Space opened it
@@ -3327,15 +3324,15 @@ fn a_new_folder_in_the_list_takes_the_name_typed(cx: &mut TestAppContext) {
     });
 }
 
-/// F7: the selection is in a new folder, and its name is typed over the one it was given. Until then F7 is off.
+/// Shift+F7: the selection is in a new folder, and its name is typed over the one it was given. Until then the key is off.
 #[gpui_kit::test]
-fn f7_puts_the_file_in_a_new_folder_that_takes_the_name_typed(cx: &mut TestAppContext) {
+fn shift_f7_puts_the_file_in_a_new_folder_that_takes_the_name_typed(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let (mut visual, _workspace, disk) = window_on_notes(cx, ViewMode::List, Shown::List);
-    visual.update(|window, cx| window.press("f7", cx));
+    visual.update(|window, cx| window.press("shift-f7", cx));
     wait_for_the_rename_box(&mut visual);
     assert_eq!(disk.names(r"C:\Work\notes"), ["notes.txt"]);
-    visual.update(|window, cx| window.press("f7", cx));
+    visual.update(|window, cx| window.press("shift-f7", cx));
     visual.update(|window, cx| window.input("gamma", cx));
     visual.update(|window, cx| window.press("enter", cx));
     testing::settle(&mut visual, "the new folder named gamma", |_| {
@@ -3366,7 +3363,7 @@ fn tab_goes_from_the_files_to_the_other_pane(cx: &mut TestAppContext) {
                 }
             });
         });
-        testing::press(&mut visual, "f6");
+        testing::press(&mut visual, "ctrl-f6");
         let first = active(&visual);
         assert!(keys_reach(&mut visual, "FileList"), "{view:?}");
         testing::press(&mut visual, "tab");

@@ -163,7 +163,7 @@ impl Sidebar {
                 let row = Self::dragged_by(row, &edit.row);
                 div().w_full().pb(space(0.25)).child(row).into_any_element()
             }
-            Row::Workspaces | Row::AddConnection | Row::Foot(_) => {
+            Row::Workspaces | Row::AddConnection | Row::Meters | Row::Foot(_) => {
                 self.draw_edit_chrome(ix, edit, row, faded(words), signs, t, look, cx)
             }
             heading => {
@@ -235,6 +235,13 @@ impl Sidebar {
                 space(0.25),
                 false,
             ),
+            Row::Meters => (
+                super::meters::ALONG,
+                faded(super::meters::picture(IconName::Cpu, t)),
+                Some(title_gap(false)),
+                space(0.25),
+                false,
+            ),
             Row::Foot(foot) => {
                 let emblem = match foot {
                     SidebarFoot::Plugins => art::Emblem::Plugins,
@@ -258,7 +265,7 @@ impl Sidebar {
                     true,
                 )
             }
-            _ => unreachable!("called only for Workspaces, AddConnection, and Foot"),
+            _ => unreachable!("called only for Workspaces, AddConnection, Meters, and Foot"),
         };
         let laid = along.lay(
             row.py(row_pad()),

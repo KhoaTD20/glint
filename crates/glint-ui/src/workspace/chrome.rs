@@ -280,8 +280,7 @@ impl Render for Workspace {
         self.address.update(cx, |address, cx| address.fill(fills, cx));
         let root = col()
             .id("workspace")
-            // The keys of a dialog's window are bound in its own context.
-            .key_context(if in_dialog { "Workspace FileDialog" } else { "Workspace" })
+            .key_context(self.key_context(in_dialog))
             .track_focus(&self.focus)
             .relative()
             .size_full()

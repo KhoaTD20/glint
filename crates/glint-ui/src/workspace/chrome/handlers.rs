@@ -8,7 +8,7 @@ use crate::components::answer_bar::FocusName;
 use crate::components::menus;
 use crate::components::shown::{Shown, choose_view, shown_in};
 use crate::dialogs::plugin::market::{self, Place};
-use crate::explorer::{ClipboardMode, NewItem};
+use crate::explorer::{ClipboardMode, JobKind, NewItem};
 use crate::i18n;
 use crate::workspace::commands::Deleting;
 use glint_model::mosaic::Side;
@@ -194,6 +194,18 @@ impl Workspace {
             }))
             .on_action(cx.listener(|_, _: &actions::PutInNewFolder, _, cx| {
                 Self::explorer(cx, |e, cx| e.put_in_new_folder(None, cx).detach());
+            }))
+            .on_action(cx.listener(|_, _: &actions::ExtractArchives, _, cx| {
+                Self::explorer(cx, |e, cx| e.extract_selected(cx).detach());
+            }))
+            .on_action(cx.listener(|_, _: &actions::CompressToZip, _, cx| {
+                Self::explorer(cx, |e, cx| e.compress_selected(cx).detach());
+            }))
+            .on_action(cx.listener(|_, _: &actions::CopyToOtherPane, _, cx| {
+                Self::explorer(cx, |e, cx| e.copy_to_other_pane(JobKind::Copy, None, cx).detach());
+            }))
+            .on_action(cx.listener(|_, _: &actions::MoveToOtherPane, _, cx| {
+                Self::explorer(cx, |e, cx| e.copy_to_other_pane(JobKind::Move, None, cx).detach());
             }))
             .on_action(cx.listener(|_, _: &actions::Properties, window, cx| {
                 Self::properties_of_selection(window, cx);

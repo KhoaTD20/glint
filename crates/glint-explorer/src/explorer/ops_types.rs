@@ -256,6 +256,8 @@ pub enum OtherPane {
     ReadOnly,
     /// `Windows keeps the other pane's folder closed: open another one there to copy into`
     Closed,
+    /// `Show two panes first (Ctrl+Shift+D)`: there is one.
+    OnlyOne,
     /// `Open a folder in the other pane first`
     NoFolder,
     /// `Already in the other pane's folder: open another one there first`

@@ -120,8 +120,11 @@ if ($cmd -eq 'uninstall') {
         if ($command) { "$($command.GetValue(''))".StartsWith($exe, 'OrdinalIgnoreCase'); $command.Close() }
     }
     $changed = $false
-    if (& $runs 'Directory\shell') {
-        $folders = $classes.OpenSubKey('Directory\shell', $true)
+    # Folders, drives, This PC and the Recycle Bin.
+    $named = 'CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}', 'CLSID\{645FF040-5081-101B-9F08-00AA002F954E}'
+    foreach ($place in @('Directory\shell', 'Drive\shell') + ($named -replace '$', '\shell')) {
+        if (-not (& $runs $place)) { continue }
+        $folders = $classes.OpenSubKey($place, $true)
         if ($folders.GetValue('') -eq $verb) {
             $kept = $folders.OpenSubKey($verb)
             if ($kept.GetValueNames() -contains 'PreviousDefault') {
@@ -133,7 +136,7 @@ if ($cmd -eq 'uninstall') {
         }
         $folders.Close()
     }
-    foreach ($place in 'Directory\shell', 'Directory\Background\shell', 'Drive\shell') {
+    foreach ($place in @('Directory\shell', 'Directory\Background\shell', 'Drive\shell') + ($named -replace '$', '\shell')) {
         if (& $runs $place) {
             $classes.DeleteSubKeyTree("$place\$verb")
             $changed = $true
@@ -155,7 +158,7 @@ if ($cmd -eq 'uninstall') {
         if ($ours) { $classes.DeleteSubKeyTree('Directory\shell\explore'); $changed = $true }
     }
     if ($changed) {
-        foreach ($parent in 'Directory\Background\shell', 'Directory\Background', 'Directory\shell', 'Directory', 'Drive\shell', 'Drive') {
+        foreach ($parent in 'Directory\Background\shell', 'Directory\Background', 'Directory\shell', 'Directory', 'Drive\shell', 'Drive', ($named[0] + '\shell'), $named[0], ($named[1] + '\shell'), $named[1], 'CLSID') {
             $key = $classes.OpenSubKey($parent)
             if ($key) {
                 $empty = $key.SubKeyCount -eq 0 -and $key.ValueCount -eq 0

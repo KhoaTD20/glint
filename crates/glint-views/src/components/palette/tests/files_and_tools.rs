@@ -243,7 +243,7 @@ fn the_selection_goes_into_a_new_folder_and_everything_comes_out_of_one() {
     assert_eq!(offered(&one), [true; 3]);
     let commands = actions(&one);
     let gather = find(&commands, "put-in-new-folder").unwrap();
-    assert_eq!(gather.shortcut.as_deref(), Some("F7"));
+    assert_eq!(gather.shortcut.as_deref(), Some("Shift+F7"));
     let take_out = find(&commands, "take-out").unwrap();
     assert_eq!(take_out.label.as_ref(), "Take everything out of “docs”");
     let docs = folder(HERE, "docs");

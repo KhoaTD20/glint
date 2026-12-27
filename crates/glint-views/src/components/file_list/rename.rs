@@ -41,7 +41,7 @@ impl Global for Bound {}
 /// The list's own keys that are typing in the box are switched off there the same way (`NoAction` outranks the
 /// list's binding): Space is a space in a name, not Quick Look (it opened Quick Look instead, as the list binds it
 /// and the box is inside the list), and while a name is being typed Shift+Delete deletes no file, Ctrl+Shift+A
-/// selects none and F7 moves none. Ctrl+Shift+Z is the box's own Redo there, as its Ctrl+Y is.
+/// selects none and F3 to F8 extract, zip, copy, move, make and delete none. Ctrl+Shift+Z is the box's own Redo there, as its Ctrl+Y is.
 pub fn ensure_bound(cx: &mut App) {
     if cx.has_global::<Bound>() {
         return;
@@ -55,7 +55,13 @@ pub fn ensure_bound(cx: &mut App) {
         KeyBinding::new("space", NoAction, Some("RenameBox > Input")),
         KeyBinding::new("shift-delete", NoAction, Some("RenameBox > Input")),
         KeyBinding::new("ctrl-shift-z", RedoTyping, Some("RenameBox > Input")),
+        KeyBinding::new("f3", NoAction, Some("RenameBox > Input")),
+        KeyBinding::new("f4", NoAction, Some("RenameBox > Input")),
+        KeyBinding::new("f5", NoAction, Some("RenameBox > Input")),
+        KeyBinding::new("f6", NoAction, Some("RenameBox > Input")),
         KeyBinding::new("f7", NoAction, Some("RenameBox > Input")),
+        KeyBinding::new("shift-f7", NoAction, Some("RenameBox > Input")),
+        KeyBinding::new("f8", NoAction, Some("RenameBox > Input")),
         KeyBinding::new("ctrl-shift-a", NoAction, Some("RenameBox > Input")),
     ]);
 }

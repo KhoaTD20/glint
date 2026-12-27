@@ -131,6 +131,17 @@ mod imp {
     /// Whose default verb is what a double-click on a file-system folder runs. Only plain folders:
     /// This PC, the Recycle Bin, libraries and other virtual folders are Folder, not Directory.
     const FOLDERS: &str = r"Directory\shell";
+    /// Whose default verb is what a double-click on a drive runs.
+    const DRIVES: &str = r"Drive\shell";
+    /// This PC and the Recycle Bin, as their icons on the desktop are, with what Glint is told to open for each. They
+    /// have an entry only while folders open here, which is the default then: it has no use beside File Explorer's own.
+    const NAMED: [(&str, &str); 2] = [
+        (r"CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\shell", "this-pc:"),
+        (
+            r"CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\shell",
+            "::{645FF040-5081-101B-9F08-00AA002F954E}",
+        ),
+    ];
     /// The keys above the verbs, children first, removed once nothing is left in them.
     const PARENTS: [&str; 6] = [
         r"Directory\Background\shell",
@@ -140,7 +151,7 @@ mod imp {
         r"Drive\shell",
         "Drive",
     ];
-    /// Kept in the folder verb while folders open here: the default it replaced, to put back.
+    /// Kept in each verb that is the default while folders open here: the default it replaced, to put back.
     const PREVIOUS: &str = "PreviousDefault";
     /// The verb an app names to have a folder shown in a file manager, as Chromium and Electron apps do for their
     /// "Open folder". Windows keeps its own off every menu ([`HIDDEN`]), and so is this one, so taking it while
@@ -188,7 +199,12 @@ mod imp {
         }
 
         fn folders(&self) -> String {
-            format!(r"{}\{FOLDERS}", self.classes)
+            self.verbs_of(FOLDERS)
+        }
+
+        /// The key above the verbs of `place`, whose default value names the one a double-click runs.
+        fn verbs_of(&self, place: &str) -> String {
+            format!(r"{}\{place}", self.classes)
         }
 
         /// %V: the folder, the folder whose empty space was clicked, or the drive.
@@ -196,14 +212,14 @@ mod imp {
             format!(r#""{}" "%V""#, self.exe.display())
         }
 
-        fn is_default(&self) -> bool {
-            opens_folders(&self.classes, &self.name)
+        fn is_default(&self, place: &str) -> bool {
+            is_default_verb(&self.classes, place, &self.name)
         }
 
         /// (menu, by default)
         pub(super) fn status(&self) -> (bool, bool) {
             let menu = PLACES.iter().any(|place| registry::exists(&self.key(place)));
-            (menu, menu && self.is_default())
+            (menu, menu && self.is_default(FOLDERS))
         }
 
         /// Turns the folder menu entries and the default action on or off.
@@ -236,13 +252,22 @@ mod imp {
         /// When a registry entry can't be written.
         fn add(&self) -> io::Result<()> {
             for place in PLACES {
-                let key = self.key(place);
-                // The command first: an entry is never there without it.
-                registry::set_string(&format!(r"{key}\command"), "", &self.command())?;
-                registry::set_string(&key, "", &self.label)?;
-                registry::set_string(&key, "Icon", &format!("{},0", self.exe.display()))?;
+                self.add_to(place, &self.command())?;
             }
             Ok(())
+        }
+
+        /// Adds the entry of `place`, which runs `command`.
+        ///
+        /// # Errors
+        ///
+        /// When a registry entry can't be written.
+        fn add_to(&self, place: &str, command: &str) -> io::Result<()> {
+            let key = self.key(place);
+            // The command first: an entry is never there without it.
+            registry::set_string(&format!(r"{key}\command"), "", command)?;
+            registry::set_string(&key, "", &self.label)?;
+            registry::set_string(&key, "Icon", &format!("{},0", self.exe.display()))
         }
 
         /// Removes the menu entries.
@@ -260,40 +285,124 @@ mod imp {
             Ok(())
         }
 
-        /// Makes the folder entry the default, keeping what was the default (if anything) to put back, and takes
-        /// "explore" with it.
+        /// Makes the entries of folders and drives the default, and those that This PC and the Recycle Bin get, and
+        /// takes "explore" with them.
         ///
         /// # Errors
         ///
         /// When a registry value can't be read or written.
         fn take_default(&self) -> io::Result<()> {
-            if !self.is_default() {
-                let verb = self.key(FOLDERS);
-                match registry::get(&self.folders(), "") {
-                    Some(previous) => registry::set(&verb, PREVIOUS, &previous)?,
-                    None => registry::delete_value(&verb, PREVIOUS)?,
-                }
-                registry::set_string(&self.folders(), "", &self.name)?;
+            self.take_default_of(FOLDERS)?;
+            self.take_default_of(DRIVES)?;
+            for (place, target) in NAMED {
+                self.take_named(place, target)?;
             }
             self.take_explore()
         }
 
-        /// Puts back the default from before, unless something else has changed it since, and gives "explore"
-        /// back.
+        /// Makes the entry of `place` the default, keeping what was the default (if anything) to put back.
+        ///
+        /// # Errors
+        ///
+        /// When a registry value can't be read or written.
+        fn take_default_of(&self, place: &str) -> io::Result<()> {
+            if self.is_default(place) {
+                return Ok(());
+            }
+            let above = self.verbs_of(place);
+            keep_as(&above, "", &self.key(place), PREVIOUS)?;
+            registry::set_string(&above, "", &self.name)
+        }
+
+        /// Adds the entry of This PC or the Recycle Bin, which opens `target`, and makes it the default.
+        ///
+        /// # Errors
+        ///
+        /// When a registry value can't be read or written.
+        fn take_named(&self, place: &str, target: &str) -> io::Result<()> {
+            self.add_to(place, &format!(r#""{}" "{target}""#, self.exe.display()))?;
+            self.take_default_of(place)
+        }
+
+        /// Puts back the defaults from before, but where something else has changed one since, takes out the entries of
+        /// This PC and the Recycle Bin, and gives "explore" back.
         ///
         /// # Errors
         ///
         /// When a registry value can't be read, written or deleted.
         fn give_back_default(&self) -> io::Result<()> {
-            let verb = self.key(FOLDERS);
-            if self.is_default() {
-                match registry::get(&verb, PREVIOUS) {
-                    Some(previous) => registry::set(&self.folders(), "", &previous)?,
-                    None => registry::delete_value(&self.folders(), "")?,
+            self.give_back_default_of(FOLDERS)?;
+            self.give_back_rest()?;
+            self.give_back_explore()
+        }
+
+        /// Gives back what comes with the folders' default: the drives', This PC's and the Recycle Bin's.
+        ///
+        /// # Errors
+        ///
+        /// When a registry value can't be read, written or deleted.
+        fn give_back_rest(&self) -> io::Result<()> {
+            self.give_back_default_of(DRIVES)?;
+            for (place, _) in NAMED {
+                self.give_back_default_of(place)?;
+                registry::delete_tree(&self.key(place))?;
+                let shell = self.verbs_of(place);
+                registry::delete_if_empty(&shell)?;
+                if let Some((class, _)) = shell.rsplit_once('\\') {
+                    registry::delete_if_empty(class)?;
                 }
             }
-            registry::delete_value(&verb, PREVIOUS)?;
-            self.give_back_explore()
+            registry::delete_if_empty(&format!(r"{}\CLSID", self.classes))
+        }
+
+        /// Puts back the default that `place` had before, unless something else has changed it since.
+        ///
+        /// # Errors
+        ///
+        /// When a registry value can't be read, written or deleted.
+        fn give_back_default_of(&self, place: &str) -> io::Result<()> {
+            let (above, verb) = (self.verbs_of(place), self.key(place));
+            if self.is_default(place) {
+                match registry::get(&verb, PREVIOUS) {
+                    Some(previous) => registry::set(&above, "", &previous)?,
+                    None => registry::delete_value(&above, "")?,
+                }
+            }
+            registry::delete_value(&verb, PREVIOUS)
+        }
+
+        /// Keeps the drives, This PC and the Recycle Bin in step with the folders' default, as [`settle_explore`] does
+        /// "explore": taken where folders open here and nothing else has the default (a copy from before they were taken
+        /// left them), given back where folders don't. Only an installed copy takes them. Whether anything changed.
+        ///
+        /// # Errors
+        ///
+        /// When a registry entry can't be read, written or deleted.
+        ///
+        /// [`settle_explore`]: Self::settle_explore
+        fn settle_rest(&self, installed: bool) -> io::Result<bool> {
+            let (_, by_default) = self.status();
+            let places = || std::iter::once(DRIVES).chain(NAMED.map(|(place, _)| place));
+            if !by_default {
+                let ours = places().any(|place| self.is_default(place));
+                if ours {
+                    self.give_back_rest()?;
+                }
+                return Ok(ours);
+            }
+            let is_free = |place: &str| registry::get(&self.verbs_of(place), "").is_none();
+            let mut changed = false;
+            if installed && is_free(DRIVES) {
+                self.take_default_of(DRIVES)?;
+                changed = true;
+            }
+            for (place, target) in NAMED {
+                if installed && is_free(place) {
+                    self.take_named(place, target)?;
+                    changed = true;
+                }
+            }
+            Ok(changed)
         }
 
         fn explore_key(&self) -> String {
@@ -360,7 +469,8 @@ mod imp {
         /// The exes the entries run, as their commands name them.
         fn exes(&self) -> Vec<String> {
             PLACES
-                .iter()
+                .into_iter()
+                .chain(NAMED.map(|(place, _)| place))
                 .filter_map(|place| registry::get_string(&format!(r"{}\command", self.key(place)), ""))
                 .filter_map(|command| Some(command.strip_prefix('"')?.split('"').next()?.to_string()))
                 .chain(self.explore_exe())
@@ -464,9 +574,18 @@ mod imp {
     ///
     /// When the value can't be read, written or deleted.
     fn keep(key: &str, name: &str, kept: &str) -> io::Result<()> {
+        keep_as(key, name, key, kept)
+    }
+
+    /// Keeps what `name` holds under `key` as `kept` under `at`, or notes that it held nothing.
+    ///
+    /// # Errors
+    ///
+    /// When the value can't be read, written or deleted.
+    fn keep_as(key: &str, name: &str, at: &str, kept: &str) -> io::Result<()> {
         match registry::get(key, name) {
-            Some(value) => registry::set(key, kept, &value),
-            None => registry::delete_value(key, kept),
+            Some(value) => registry::set(at, kept, &value),
+            None => registry::delete_value(at, kept),
         }
     }
 
@@ -485,16 +604,16 @@ mod imp {
 
     /// The folders' default verb is the app's: its name, as `Verbs::for_app` gives it (`AppHandle::package_info`).
     pub(super) fn folders_open_here() -> bool {
-        !is_portable() && opens_folders(CLASSES, "Glint")
+        !is_portable() && is_default_verb(CLASSES, FOLDERS, "Glint")
     }
 
     pub(super) fn win_e_opens_here() -> bool {
         !is_portable() && Verbs::named("Glint".into()).is_some_and(|verbs| verbs.is_win_e())
     }
 
-    /// The folders' default verb under `classes` is `name`.
-    fn opens_folders(classes: &str, name: &str) -> bool {
-        registry::get_string(&format!(r"{classes}\{FOLDERS}"), "").is_some_and(|verb| verb.eq_ignore_ascii_case(name))
+    /// The default verb of `place` under `classes` is `name`.
+    fn is_default_verb(classes: &str, place: &str, name: &str) -> bool {
+        registry::get_string(&format!(r"{classes}\{place}"), "").is_some_and(|verb| verb.eq_ignore_ascii_case(name))
     }
 
     pub(super) fn status(app: &AppHandle) -> Integration {
@@ -545,7 +664,9 @@ mod imp {
         let Some(verbs) = Verbs::for_app(app) else { return };
         let installed = installed_exe().is_some();
         if verbs.exes().iter().all(|exe| Path::new(exe).exists()) {
-            if verbs.settle_explore(installed).unwrap_or(false) {
+            let explore = verbs.settle_explore(installed).unwrap_or(false);
+            let rest = verbs.settle_rest(installed).unwrap_or(false);
+            if explore || rest {
                 glint_win::shell::associations_changed();
             }
             return;
@@ -795,7 +916,7 @@ mod imp {
             // Off the menu, as Windows' own is.
             assert_eq!(registry::get_string(&verbs.explore_key(), HIDDEN).as_deref(), Some(""));
             assert!(!registry::exists(&format!(r"{}\open", verbs.folders())));
-            assert_eq!(verbs.exes(), [r"C:\Apps\Glint Test\Glint.exe"; 4]);
+            assert_eq!(verbs.exes(), [r"C:\Apps\Glint Test\Glint.exe"; 6]);
             verbs.set(true, false).unwrap();
             assert!(!registry::exists(&verbs.explore_key()));
             verbs.set(false, false).unwrap();
@@ -843,6 +964,7 @@ mod imp {
             // Something else took the default since: "explore" goes back to File Explorer.
             registry::set_string(&verbs.folders(), "", "ThirdApp").unwrap();
             assert!(verbs.settle_explore(false).unwrap());
+            assert!(verbs.settle_rest(false).unwrap());
             assert!(!registry::exists(&verbs.explore_key()));
             assert!(registry::exists(&verbs.key(FOLDERS)), "the menu entry stays");
             verbs.set(false, false).unwrap();
@@ -850,6 +972,71 @@ mod imp {
             registry::delete_if_empty(&verbs.folders()).unwrap();
             registry::delete_if_empty(&format!(r"{}\Directory", verbs.classes)).unwrap();
             assert_eq!(dump(&scratch.0), before);
+        }
+
+        /// What a double-click on a drive, This PC and the Recycle Bin runs goes with the folders'.
+        #[test]
+        fn drives_this_pc_and_the_recycle_bin_go_with_opening_folders_by_default() {
+            let scratch = Scratch::new("drives");
+            let verbs = verbs_with_neighbours(&scratch);
+            let default = |place: &str| registry::get_string(&verbs.verbs_of(place), "");
+            let command = |place: &str| registry::get_string(&format!(r"{}\command", verbs.key(place)), "");
+            // Another app's on drives, which comes back.
+            registry::set_string(&verbs.verbs_of(DRIVES), "", "OtherApp").unwrap();
+            registry::set_string(&format!(r"{}\OtherApp", verbs.verbs_of(DRIVES)), "", "Other").unwrap();
+            let before = dump(&scratch.0);
+
+            verbs.set(true, false).unwrap();
+            assert_eq!(
+                default(DRIVES).as_deref(),
+                Some("OtherApp"),
+                "the menu alone takes no default"
+            );
+            for (place, _) in NAMED {
+                assert!(!registry::exists(&verbs.key(place)));
+            }
+
+            verbs.set(true, true).unwrap();
+            assert_eq!(default(DRIVES).as_deref(), Some("GlintTest"));
+            for (place, target) in NAMED {
+                assert_eq!(default(place).as_deref(), Some("GlintTest"));
+                let runs = format!(r#""C:\Apps\Glint Test\Glint.exe" "{target}""#);
+                assert_eq!(command(place), Some(runs));
+            }
+            // On twice changes nothing.
+            let on = dump(&scratch.0);
+            verbs.set(true, true).unwrap();
+            assert_eq!(dump(&scratch.0), on);
+            verbs.set(false, false).unwrap();
+            assert_eq!(dump(&scratch.0), before);
+        }
+
+        #[test]
+        fn drives_this_pc_and_the_recycle_bin_are_kept_in_step_with_the_folders() {
+            let scratch = Scratch::new("drives_settle");
+            let verbs = scratch.verbs();
+            let before = dump(&scratch.0);
+            assert!(!verbs.settle_rest(true).unwrap(), "nothing on: nothing to do");
+            assert_eq!(dump(&scratch.0), before);
+
+            // A copy from before they were taken: the folders alone.
+            verbs.set(true, true).unwrap();
+            let on = dump(&scratch.0);
+            verbs.give_back_rest().unwrap();
+            assert!(
+                !verbs.settle_rest(false).unwrap(),
+                "a copy that isn't installed adds nothing"
+            );
+            assert!(verbs.settle_rest(true).unwrap());
+            assert_eq!(dump(&scratch.0), on);
+            assert!(!verbs.settle_rest(true).unwrap(), "in step already");
+
+            // Another app took the drives since: they stay its.
+            registry::set_string(&verbs.verbs_of(DRIVES), "", "ThirdApp").unwrap();
+            assert!(!verbs.settle_rest(true).unwrap());
+            verbs.set(false, false).unwrap();
+            let drives = verbs.verbs_of(DRIVES);
+            assert_eq!(registry::get_string(&drives, "").as_deref(), Some("ThirdApp"));
         }
 
         #[test]

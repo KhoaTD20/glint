@@ -2493,6 +2493,25 @@ msgid "Rename several, with find and replace"
 msgstr ""
 
 #: crates/glint-kit/src/actions.rs
+msgid "Extract the selected archives, each into a folder named after it"
+msgstr ""
+
+#: crates/glint-kit/src/actions.rs
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Compress the selection to a zip file"
+msgstr ""
+
+#: crates/glint-kit/src/actions.rs
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Copy the selection to the other pane"
+msgstr ""
+
+#: crates/glint-kit/src/actions.rs
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Move the selection to the other pane"
+msgstr ""
+
+#: crates/glint-kit/src/actions.rs
 msgid "To the Recycle Bin (Shift: for good)"
 msgstr ""
 
@@ -5719,13 +5738,9 @@ msgstr ""
 msgid "Up (Alt+Up, Ctrl+Backspace)"
 msgstr ""
 
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/glint-views/src/components/address_bar/mod.rs
-#: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
-#: crates/glint-views/src/dialogs/history/chrome.rs
-#: crates/glint-views/src/dialogs/timeline/chrome.rs
-#: crates/glint-views/src/dialogs/versions.rs
-#: crates/glint-views/src/dialogs/xray.rs
-msgid "Refresh (F5)"
+msgid "Refresh ({0})"
 msgstr ""
 
 #: crates/glint-views/src/components/address_bar/mod.rs
@@ -6290,11 +6305,21 @@ msgstr ""
 msgid "Copy to the other pane"
 msgstr ""
 
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/glint-views/src/components/command_bar/groups.rs
+msgid "Copy to the other pane ({0})"
+msgstr ""
+
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Move to the other pane"
+msgstr ""
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/glint-views/src/components/command_bar/groups.rs
+msgid "Move to the other pane ({0})"
 msgstr ""
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
@@ -9167,10 +9192,6 @@ msgid "Resize the panes"
 msgstr ""
 
 #: crates/glint-views/src/components/palette/commands/files.rs
-msgid "Compress the selection to a zip file"
-msgstr ""
-
-#: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Extract “{name}” here"
 msgstr ""
 
@@ -9203,14 +9224,6 @@ msgstr ""
 
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Labels, tags and comments into one file, for XYplorer too"
-msgstr ""
-
-#: crates/glint-views/src/components/palette/commands/files.rs
-msgid "Copy the selection to the other pane"
-msgstr ""
-
-#: crates/glint-views/src/components/palette/commands/files.rs
-msgid "Move the selection to the other pane"
 msgstr ""
 
 #: crates/glint-views/src/components/palette/commands/files.rs
@@ -12603,8 +12616,40 @@ msgstr ""
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Folders and Win+E open here, other programs' Open and Save dialogs show "
-"Glint, and Glint waits in the tray from when you sign in"
+"Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, "
+"other programs' Open and Save dialogs will show Glint, and Glint will start "
+"with Windows and wait in the tray. To go back to File Explorer at any time, "
+"turn off “Use Glint as the main file explorer” in Settings, under Windows. "
+"Uninstalling Glint gives everything back too."
+msgstr ""
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Use Glint instead of File Explorer?"
+msgstr ""
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Keep File Explorer"
+msgstr ""
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Use Glint"
+msgstr ""
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"To go back to File Explorer, turn off “Use Glint as the main file explorer” "
+"in Settings, under Windows."
+msgstr ""
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Glint is now the main file explorer"
+msgstr ""
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"Folders, drives, This PC, the Recycle Bin and Win+E open here, other "
+"programs' Open and Save dialogs show Glint, and Glint waits in the tray from "
+"when you sign in"
 msgstr ""
 
 #. “Quick search” is the page of Settings with the switches “Keep running in the tray” and “Start with Windows”, which stay on.
@@ -12659,8 +12704,9 @@ msgstr ""
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Double-clicking a folder in File Explorer or on the desktop opens it here. "
-"Drives, This PC, the Recycle Bin and libraries stay in File Explorer."
+"Double-clicking a folder or a drive in File Explorer, or a folder, This PC "
+"or the Recycle Bin on the desktop, opens it here. Libraries, Control Panel "
+"and phones stay in File Explorer."
 msgstr ""
 
 #: crates/glint-views/src/components/settings/integration.rs
@@ -14330,6 +14376,29 @@ msgstr ""
 
 #: crates/glint-views/src/components/sidebar/interact.rs
 msgid "Couldn't find what has the tag “{tag}”"
+msgstr ""
+
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "PC status"
+msgstr ""
+
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "{used} of {total} in use"
+msgstr ""
+
+#. the processor, in the sidebar's list of how busy the PC is. There is room for about five letters.
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "CPU"
+msgstr ""
+
+#. the PC's memory, beside CPU and VRAM. There is room for about five letters.
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "RAM"
+msgstr ""
+
+#. the graphics card's memory, beside CPU and RAM. There is room for about five letters.
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "VRAM"
 msgstr ""
 
 #: crates/glint-views/src/components/sidebar/pins.rs
@@ -16715,6 +16784,14 @@ msgstr ""
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
 msgid "Clean up another folder"
+msgstr ""
+
+#: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
+#: crates/glint-views/src/dialogs/history/chrome.rs
+#: crates/glint-views/src/dialogs/timeline/chrome.rs
+#: crates/glint-views/src/dialogs/versions.rs
+#: crates/glint-views/src/dialogs/xray.rs
+msgid "Refresh (F5)"
 msgstr ""
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
@@ -20309,6 +20386,11 @@ msgid ""
 "into"
 msgstr ""
 
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/glint-views/src/notices.rs
+msgid "Show two panes first ({0})"
+msgstr ""
+
 #: crates/glint-views/src/notices.rs
 msgid "Open a folder in the other pane first"
 msgstr ""
@@ -20675,6 +20757,14 @@ msgstr ""
 
 #: crates/glint-views/src/notices.rs
 msgid "{doing}…"
+msgstr ""
+
+#: crates/glint-views/src/notices.rs
+msgid "A zip, 7z, rar or tar file, for example."
+msgstr ""
+
+#: crates/glint-views/src/notices.rs
+msgid "Select an archive to extract"
 msgstr ""
 
 #: crates/glint-views/src/notices.rs

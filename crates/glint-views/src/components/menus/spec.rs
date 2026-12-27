@@ -723,8 +723,8 @@ mod tests {
         assert_eq!(Command::QuickLook.hint().as_deref(), Some("Space"));
         assert_eq!(Command::CopyPath.hint().as_deref(), Some("Ctrl+Shift+C"));
         assert_eq!(Command::Properties.hint().as_deref(), Some("Alt+Enter"));
-        assert_eq!(Command::NewFolder.hint().as_deref(), Some("Ctrl+Shift+N"));
-        assert_eq!(Command::Refresh.hint().as_deref(), Some("F5"));
+        assert_eq!(Command::NewFolder.hint().as_deref(), Some("F7"));
+        assert_eq!(Command::Refresh.hint().as_deref(), Some("Ctrl+R"));
         assert_eq!(Command::Undo.hint().as_deref(), Some("Ctrl+Z"));
         assert_eq!(Command::Redo.hint().as_deref(), Some("Ctrl+Y"));
         assert_eq!(Command::SelectAll.hint().as_deref(), Some("Ctrl+A"));

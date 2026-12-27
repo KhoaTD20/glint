@@ -1201,7 +1201,7 @@ fn right_click_selects_the_item_and_asks_for_its_menu(cx: &mut TestAppContext) {
     env.events.borrow_mut().clear();
 }
 
-/// F7 takes what the map has selected, as Enter does: the tab doesn't list an item deeper than the folder's own.
+/// Shift+F7 takes what the map has selected, as Enter does: the tab doesn't list an item deeper than the folder's own.
 #[gpui_kit::test]
 fn f7_puts_an_item_deeper_down_in_a_new_folder_beside_it(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -1212,7 +1212,7 @@ fn f7_puts_an_item_deeper_down_in_a_new_folder_beside_it(cx: &mut TestAppContext
         let focus = env.view.read(cx).focus.clone();
         window.focus(&focus, cx);
     });
-    env.press("f7");
+    env.press("shift-f7");
     assert_eq!(env.disk.names("C:\\data\\photos\\b"), ["b.jpg"]);
     assert_eq!(env.path(), "C:\\data");
 }

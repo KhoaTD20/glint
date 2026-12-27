@@ -22,6 +22,7 @@ pub mod groups;
 pub mod hidden;
 mod interact;
 mod keys;
+mod meters;
 mod order;
 pub mod pins;
 mod reads;
@@ -56,6 +57,7 @@ use glint_model::paths::into_text;
 use glint_model::plugins::Plugin;
 use glint_model::sidebar::{SidebarPart, SidebarSection};
 use glint_model::store::{CloudSettings, PinKind, PinnedSet, RemoteConnection, SavedSearch};
+pub use meters::Meters;
 use order::Landing;
 pub use order::{DraggedPlace, place_is_dragged};
 use rows::{
@@ -1022,6 +1024,7 @@ fn row_name(row: &Row) -> String {
         Row::Group(group) => group.name.clone(),
         Row::Workspaces => t!("Workspaces").to_string(),
         Row::AddConnection => t!("Add a connection").to_string(),
+        Row::Meters => t!(meters::TITLE).to_string(),
         Row::Foot(foot) => t!(foot.title()).to_string(),
         _ => String::new(),
     }

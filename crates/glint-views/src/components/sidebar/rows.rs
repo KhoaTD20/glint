@@ -305,6 +305,8 @@ pub(super) enum Row {
     Workspaces,
     /// "Add a connection".
     AddConnection,
+    /// How busy this PC is, over the foot (shown while editing).
+    Meters,
     /// A button at the foot of the sidebar (shown while editing).
     Foot(SidebarFoot),
     /// While the sidebar is edited, a section's title or a place in one.
@@ -369,6 +371,7 @@ impl Row {
             Row::Tag(t) => format!("t:{}", t.name),
             Row::Workspaces => "workspaces".to_string(),
             Row::AddConnection => "add".to_string(),
+            Row::Meters => "meters".to_string(),
             Row::Foot(foot) => foot.code().to_string(),
             // The same one as outside the edit, so the keyboard stays on it.
             Row::Edit(edit) => edit.row.key(),
@@ -405,6 +408,7 @@ impl Row {
             Row::Heading { section, .. } => return Some(SidebarPart::Section(*section)),
             Row::Workspaces => return Some(SidebarPart::Workspaces),
             Row::AddConnection => return Some(SidebarPart::AddConnection),
+            Row::Meters => return Some(SidebarPart::Meters),
             Row::Foot(foot) => return Some(SidebarPart::Foot(*foot)),
             Row::Place(place) if place.added.is_none() => place,
             _ => return None,
@@ -628,6 +632,11 @@ pub(super) fn build_edit_rows(i: &Inputs) -> Vec<Row> {
             row: Box::new(Row::AddConnection),
             part: Some(SidebarPart::AddConnection),
             shown: i.shows(&SidebarPart::AddConnection),
+        }));
+        rows.push(Row::Edit(Edit {
+            row: Box::new(Row::Meters),
+            part: Some(SidebarPart::Meters),
+            shown: i.shows(&SidebarPart::Meters),
         }));
         for foot in SidebarFoot::in_order(i.foot_order) {
             let part = SidebarPart::Foot(foot);
@@ -1421,6 +1430,7 @@ mod tests {
                 Row::Tag(t) => format!("# {}", t.name),
                 Row::Workspaces => "Workspaces".to_string(),
                 Row::AddConnection => "+ add".to_string(),
+                Row::Meters => "PC status".to_string(),
                 Row::Foot(foot) => foot.title().to_string(),
                 Row::Group(group) => format!("[{}]", group.name),
                 Row::Edit(_) | Row::Reset => unreachable!("only while the sidebar is edited"),
@@ -1995,6 +2005,7 @@ mod tests {
                 "+ # Tags",
                 "+ # Searches",
                 "+ + add",
+                "+ PC status",
                 "+ Plugins",
                 "+ Themes",
                 "+ Settings",

@@ -40,7 +40,7 @@ Get-Content bond0.conf -Stream glint.comment
 Remove-Item bond0.conf -Stream glint.tags
 ```
 
-A row shows the change at once, with no `F5`: writing a stream wakes Glint's folder watcher. **PowerShell moves the file's Date modified when it writes a stream; Glint doesn't.** If the date matters, put it back (`(Get-Item bond0.conf).LastWriteTime = $before`) or set marks in Glint.
+A row shows the change at once, with no `Ctrl+R`: writing a stream wakes Glint's folder watcher. **PowerShell moves the file's Date modified when it writes a stream; Glint doesn't.** If the date matters, put it back (`(Get-Item bond0.conf).LastWriteTime = $before`) or set marks in Glint.
 
 ### `.glint-marks`
 

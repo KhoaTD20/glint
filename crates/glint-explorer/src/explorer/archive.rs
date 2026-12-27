@@ -21,9 +21,9 @@ use super::ops_types::{ArchiveJob, DropAction};
 use super::source::{CompressRequest, Fut, Source};
 use super::types::{ExplorerEvent, Handoff, NavOptions, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
-use glint_model::entries::{FileEntry, is_archived, is_closed};
+use glint_model::entries::{FileEntry, is_archive_file, is_archived, is_closed};
 use glint_model::location::Location;
-use glint_model::paths::{base_name, into_text, parent_path, same_path, server_alone};
+use glint_model::paths::{THIS_PC, base_name, into_text, parent_path, same_path, server_alone};
 use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -505,8 +505,90 @@ impl Explorer {
     /// [`ArchiveNotice::Extracted`] offers to open it.
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
     pub fn extract_here(&mut self, path: &Path, cx: &mut Context<Self>) -> Task<()> {
-        let (tab, began) = (self.active_tab_id(), Instant::now());
-        let path = path.to_path_buf();
+        let extracted = self.extract_beside(self.active_tab_id(), path.to_path_buf(), Vec::new(), cx);
+        cx.spawn(async move |_, _| {
+            extracted.await.ok();
+        })
+    }
+
+    /// F4: the selection into a zip file beside it ([`Explorer::compress`]). Drives have no folder for one, and what is
+    /// in the Recycle Bin stays as it is.
+    #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
+    pub fn compress_selected(&mut self, cx: &mut Context<Self>) -> Task<()> {
+        // Windows' zip names its items as text, and so does the menu.
+        let paths: Vec<String> = self.selected_paths().into_iter().map(into_text).collect();
+        if paths.is_empty() || paths.iter().any(|path| parent_path(path) == THIS_PC) {
+            return Task::ready(());
+        }
+        if self.recycle_bin_of(None) {
+            Self::recycled_notice(cx);
+            return Task::ready(());
+        }
+        self.compress(paths, CompressFormat::Zip, None, cx)
+    }
+
+    /// F3: every archive file of the selection by [`Explorer::extract_here`], one after the other, each into its own
+    /// folder. All that was made is selected at the end. One that fails says so and the next is extracted; Stop ends them
+    /// all. A selection with no archive on disk says so ([`ArchiveNotice::NoArchive`]).
+    #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
+    pub fn extract_selected(&mut self, cx: &mut Context<Self>) -> Task<()> {
+        let tab = self.active_tab_id();
+        let chosen: Vec<FileEntry> = self
+            .active_tab()
+            .map(|tab| tab.rows.chosen(&tab.selection).into_iter().cloned().collect())
+            .unwrap_or_default();
+        if chosen.is_empty() {
+            return Task::ready(());
+        }
+        if self.recycle_bin_of(Some(tab)) {
+            Self::recycled_notice(cx);
+            return Task::ready(());
+        }
+        if chosen.iter().any(is_archived) {
+            Self::read_only_notice(cx);
+            return Task::ready(());
+        }
+        if chosen.iter().any(is_closed) {
+            self.closed_notice(Some(tab), cx);
+            return Task::ready(());
+        }
+        let archives: Vec<PathBuf> = chosen
+            .into_iter()
+            .filter(is_archive_file)
+            .map(|entry| entry.path)
+            .collect();
+        if archives.is_empty() {
+            cx.emit(ExplorerEvent::Archive(ArchiveNotice::NoArchive));
+            return Task::ready(());
+        }
+        cx.spawn(async move |this, cx| {
+            let mut made: Vec<PathBuf> = Vec::new();
+            for archive in archives {
+                let beside = made.iter().filter(|made| made.parent() == archive.parent());
+                let beside = beside.cloned().collect();
+                let Ok(extracted) = this.update(cx, |this, cx| this.extract_beside(tab, archive, beside, cx)) else {
+                    return;
+                };
+                match extracted.await {
+                    Ok(folder) => made.push(folder),
+                    Err(ArchiveError::Cancelled) => return,
+                    // It was told; the others may be well.
+                    Err(_) => {}
+                }
+            }
+        })
+    }
+
+    /// Extracts the archive file at `path` as [`Explorer::extract_here`] says, for `tab`, and shows what it made
+    /// selected there, with what is in `beside`. Resolves the folder (or the one file) it made.
+    fn extract_beside(
+        &self,
+        tab: TabId,
+        path: PathBuf,
+        beside: Vec<PathBuf>,
+        cx: &mut Context<Self>,
+    ) -> Task<Result<PathBuf, ArchiveError>> {
+        let began = Instant::now();
         // The name is only shown.
         let name = into_text(path.file_name().unwrap_or_default());
         let subject = Subject::One(name.clone());
@@ -521,24 +603,24 @@ impl Explorer {
                 ArchiveFailure::Extract(subject),
                 move |source, lane, sink| source.extract_here(&archive, lane, sink),
             )
-            .await;
-            let Ok(staged) = staged else {
-                return;
-            };
+            .await?;
             // One file out of a .gz is shown where it is; a folder is opened.
             let file = staged.paths.len() == 1 && staged.paths.first().is_some_and(|p| same_path(p, &staged.folder));
             // glint-core names what it made as text.
             let folder = PathBuf::from(&staged.folder);
             let reading = this.update(cx, |this, cx| {
                 this.remember_undo(UndoWhat::Extract(name), UndoAction::Recycle(vec![folder.clone()]), cx);
-                this.show_again(tab, path.parent()?, vec![folder.clone()], began, cx)
+                // The one just made comes first: the list goes to it.
+                let mut select = vec![folder.clone()];
+                select.extend(beside);
+                this.show_again(tab, path.parent()?, select, began, cx)
             });
             if let Ok(Some(reading)) = reading {
                 reading.await;
             }
             this.update(cx, |this, cx| {
                 if !this.is_on(tab, &folder) {
-                    let archive = path;
+                    let (archive, folder) = (path, folder.clone());
                     cx.emit(ExplorerEvent::Archive(ArchiveNotice::Extracted {
                         archive,
                         folder,
@@ -547,6 +629,7 @@ impl Explorer {
                 }
             })
             .ok();
+            Ok(folder)
         })
     }
 

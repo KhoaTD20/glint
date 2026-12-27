@@ -239,6 +239,7 @@ impl Facts<'_> {
                     IconName::ArchiveRestore,
                     MenuEvent::ExtractHere { path: e.path.clone() },
                 )
+                .hinted("F3")
                 .node(),
             ));
         }
@@ -547,6 +548,7 @@ impl Facts<'_> {
                     },
                 )
                 .in_full(in_full)
+                .hinted("F5")
                 .disabled_because(!other, why_no_other.as_ref())
                 .node(),
             ));
@@ -564,6 +566,7 @@ impl Facts<'_> {
                     },
                 )
                 .in_full(in_full)
+                .hinted("F6")
                 .disabled_because(!other || kept, if other { why_kept } else { why_no_other }.as_ref())
                 .node(),
             ));
@@ -595,7 +598,7 @@ impl Facts<'_> {
                     items: targets.to_vec(),
                 },
             )
-            .hinted("F7")
+            .hinted("Shift+F7")
             .disabled_because(why.is_some(), why.as_ref())
             .node()
         })

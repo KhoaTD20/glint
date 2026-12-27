@@ -472,11 +472,11 @@ fn how_keys_are_worded() {
     );
     assert_eq!(
         commands::shortcut_of(|| Box::new(actions::NewFolder)).as_deref(),
-        Some("Ctrl+Shift+N")
+        Some("F7")
     );
     assert_eq!(
         commands::shortcut_of(|| Box::new(actions::Refresh)).as_deref(),
-        Some("F5")
+        Some("Ctrl+R")
     );
     assert_eq!(
         commands::shortcut_of(|| Box::new(actions::OpenSettings)).as_deref(),

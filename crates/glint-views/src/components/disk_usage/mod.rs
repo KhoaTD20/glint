@@ -381,7 +381,7 @@ impl DiskUsage {
         self.explorer.update(cx, |e, cx| e.open_chosen(entries, cx));
     }
 
-    /// F7: puts what is selected in a new folder.
+    /// Shift+F7: puts what is selected in a new folder.
     fn put_selected_in_new_folder(&mut self, cx: &mut Context<Self>) {
         let Some(drawn) = self.drawn.as_ref() else { return };
         let entries = self.selected_in(&drawn.shown, cx);

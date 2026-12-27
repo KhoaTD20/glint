@@ -856,10 +856,12 @@ fn space_in_the_rename_box_types_a_space_not_quick_look(cx: &mut TestAppContext)
         bound(&mut ui, "shift-delete").is_empty(),
         "Shift+Delete in the rename box deletes nothing"
     );
-    assert!(
-        bound(&mut ui, "f7").is_empty(),
-        "F7 puts nothing in a new folder while one is named"
-    );
+    for key in ["f3", "f4", "f5", "f6", "f7", "shift-f7", "f8"] {
+        assert!(
+            bound(&mut ui, key).is_empty(),
+            "{key} does nothing to the files while one is named"
+        );
+    }
     assert!(
         bound(&mut ui, "ctrl-shift-a").is_empty(),
         "nor does Ctrl+Shift+A select anything"

@@ -66,6 +66,9 @@ fn ensure_bound(cx: &mut App) {
         KeyBinding::new("left", Before, Some(ITSELF)),
         KeyBinding::new("right", After, Some(ITSELF)),
         KeyBinding::new("escape", TakeOff, Some(CONTEXT)),
+        // The window's context while a theme is tried on. F8 is the bar's then, wherever the keyboard is: the files' own,
+        // which deletes, is off.
+        KeyBinding::new("f8", NoAction, Some("TryingTheme > FileList")),
     ]);
 }
 

@@ -96,6 +96,7 @@ fn the_sidebar_is_edited_in_place_each_press_hiding_or_showing_a_row(cx: &mut Te
             r"+ music (\\nas)",
             "+ Searches",
             "+ Add a connection",
+            "+ PC status",
             "+ Plugins",
             "+ Themes",
             "+ Settings",
@@ -278,11 +279,14 @@ fn workspaces_add_connection_and_foot_buttons_can_be_hidden_reordered_and_reset(
     let _guard = testing::lock();
     testing::set_rtl(false);
     let mut w = full(cx);
+    // Tall enough for all the rows, as a press is where a row is drawn.
+    w.cx.simulate_resize(size(px(1000.), px(900.)));
     w.sidebar.update(&mut w.cx, |s, cx| s.set_editing(true, cx));
     w.press_row("workspaces");
     w.press_row("add");
+    w.press_row("meters");
     w.press_row("foot:themes");
-    assert_eq!(w.hidden(), ["workspaces", "addConnection", "foot:themes"]);
+    assert_eq!(w.hidden(), ["workspaces", "addConnection", "meters", "foot:themes"]);
     assert_eq!(w.is_on("workspaces"), Some(false));
     assert_eq!(w.is_on("add"), Some(false));
     assert_eq!(w.is_on("foot:themes"), Some(false));

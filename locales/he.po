@@ -2624,6 +2624,25 @@ msgid "Rename several, with find and replace"
 msgstr "שינוי שם למספר פריטים עם חיפוש והחלפה"
 
 #: crates/glint-kit/src/actions.rs
+msgid "Extract the selected archives, each into a folder named after it"
+msgstr "חלץ את הארכיונים שנבחרו, כל אחד לתיקייה בשמו"
+
+#: crates/glint-kit/src/actions.rs
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Compress the selection to a zip file"
+msgstr "דחס את הבחירה לקובץ zip"
+
+#: crates/glint-kit/src/actions.rs
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Copy the selection to the other pane"
+msgstr "העתק את הבחירה לחלונית השנייה"
+
+#: crates/glint-kit/src/actions.rs
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Move the selection to the other pane"
+msgstr "העבר את הבחירה לחלונית השנייה"
+
+#: crates/glint-kit/src/actions.rs
 msgid "To the Recycle Bin (Shift: for good)"
 msgstr "לסל המיחזור (Shift: לצמיתות)"
 
@@ -5903,14 +5922,10 @@ msgstr "אין תיקיות תואמות"
 msgid "Up (Alt+Up, Ctrl+Backspace)"
 msgstr "למעלה (Alt+Up, Ctrl+Backspace)"
 
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/glint-views/src/components/address_bar/mod.rs
-#: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
-#: crates/glint-views/src/dialogs/history/chrome.rs
-#: crates/glint-views/src/dialogs/timeline/chrome.rs
-#: crates/glint-views/src/dialogs/versions.rs
-#: crates/glint-views/src/dialogs/xray.rs
-msgid "Refresh (F5)"
-msgstr "רענון (F5)"
+msgid "Refresh ({0})"
+msgstr "רענון ({0})"
 
 #: crates/glint-views/src/components/address_bar/mod.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -6477,12 +6492,22 @@ msgstr "העתק ({0})"
 msgid "Copy to the other pane"
 msgstr "העתק לחלונית השנייה"
 
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/glint-views/src/components/command_bar/groups.rs
+msgid "Copy to the other pane ({0})"
+msgstr "העתק לחלונית השנייה ({0})"
+
 #: crates/glint-views/src/components/command_bar/groups.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/tab_strip/mod.rs
 msgid "Move to the other pane"
 msgstr "העבר לחלונית השנייה"
+
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/glint-views/src/components/command_bar/groups.rs
+msgid "Move to the other pane ({0})"
+msgstr "העבר לחלונית השנייה ({0})"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/glint-views/src/components/command_bar/groups.rs
@@ -9556,10 +9581,6 @@ msgid "Resize the panes"
 msgstr "שינוי גודל החלוניות"
 
 #: crates/glint-views/src/components/palette/commands/files.rs
-msgid "Compress the selection to a zip file"
-msgstr "דחס את הבחירה לקובץ zip"
-
-#: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Extract “{name}” here"
 msgstr "חלץ את \"{name}\" לכאן"
 
@@ -9594,14 +9615,6 @@ msgstr "ייצא סימונים…"
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Labels, tags and comments into one file, for XYplorer too"
 msgstr "תוויות, תגיות והערות בקובץ אחד, גם עבור XYplorer"
-
-#: crates/glint-views/src/components/palette/commands/files.rs
-msgid "Copy the selection to the other pane"
-msgstr "העתק את הבחירה לחלונית השנייה"
-
-#: crates/glint-views/src/components/palette/commands/files.rs
-msgid "Move the selection to the other pane"
-msgstr "העבר את הבחירה לחלונית השנייה"
 
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Open this folder in {name}"
@@ -13220,11 +13233,51 @@ msgstr "דורש ש-Glint יותקן באמצעות תוכנית ההתקנה ש
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Folders and Win+E open here, other programs' Open and Save dialogs show "
-"Glint, and Glint waits in the tray from when you sign in"
+"Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, "
+"other programs' Open and Save dialogs will show Glint, and Glint will start "
+"with Windows and wait in the tray. To go back to File Explorer at any time, "
+"turn off “Use Glint as the main file explorer” in Settings, under Windows. "
+"Uninstalling Glint gives everything back too."
 msgstr ""
-"תיקיות ו-Win+E נפתחים כאן, תיבות הדו-שיח לפתיחה ולשמירה של תוכניות אחרות "
-"מציגות את Glint, ו-Glint ממתין במגש המערכת מרגע הכניסה לחשבון"
+"תיקיות, כוננים, מחשב זה, סל המיחזור ו-Win+E ייפתחו ב-Glint, תיבות הדו-שיח "
+"לפתיחה ולשמירה של תוכניות אחרות יציגו את Glint, ו-Glint יופעל עם Windows "
+"וימתין במגש המערכת. כדי לחזור לסייר הקבצים בכל עת, כבה את „השתמש ב-Glint "
+"כסייר הקבצים הראשי” בהגדרות, תחת Windows. גם הסרת ההתקנה של Glint מחזירה "
+"הכול."
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Use Glint instead of File Explorer?"
+msgstr "להשתמש ב-Glint במקום בסייר הקבצים?"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Keep File Explorer"
+msgstr "השאר את סייר הקבצים"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Use Glint"
+msgstr "השתמש ב-Glint"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"To go back to File Explorer, turn off “Use Glint as the main file explorer” "
+"in Settings, under Windows."
+msgstr ""
+"כדי לחזור לסייר הקבצים, כבה את „השתמש ב-Glint כסייר הקבצים הראשי” בהגדרות, "
+"תחת Windows."
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "Glint is now the main file explorer"
+msgstr "Glint הוא כעת סייר הקבצים הראשי"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"Folders, drives, This PC, the Recycle Bin and Win+E open here, other "
+"programs' Open and Save dialogs show Glint, and Glint waits in the tray from "
+"when you sign in"
+msgstr ""
+"תיקיות, כוננים, מחשב זה, סל המיחזור ו-Win+E נפתחים כאן, תיבות הדו-שיח לפתיחה "
+"ולשמירה של תוכניות אחרות מציגות את Glint, ו-Glint ממתין במגש המערכת מרגע "
+"הכניסה לחשבון"
 
 #. “Quick search” is the page of Settings with the switches “Keep running in the tray” and “Start with Windows”, which stay on.
 #: crates/glint-views/src/components/settings/integration.rs
@@ -13286,11 +13339,13 @@ msgstr "פתח תיקיות ב-Glint כברירת מחדל"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Double-clicking a folder in File Explorer or on the desktop opens it here. "
-"Drives, This PC, the Recycle Bin and libraries stay in File Explorer."
+"Double-clicking a folder or a drive in File Explorer, or a folder, This PC "
+"or the Recycle Bin on the desktop, opens it here. Libraries, Control Panel "
+"and phones stay in File Explorer."
 msgstr ""
-"לחיצה כפולה על תיקייה בסייר הקבצים או על שולחן העבודה פותחת אותה כאן. "
-"כוננים, מחשב זה, סל המיחזור וספריות נשארים בסייר הקבצים."
+"לחיצה כפולה על תיקייה או כונן בסייר הקבצים, או על תיקייה, מחשב זה או סל "
+"המיחזור בשולחן העבודה, פותחת אותם כאן. ספריות, לוח הבקרה וטלפונים נשארים "
+"בסייר הקבצים."
 
 #: crates/glint-views/src/components/settings/integration.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -15043,6 +15098,29 @@ msgstr "לאף פריט אין את התגית \"{tag}\" במקומות שבהם
 #: crates/glint-views/src/components/sidebar/interact.rs
 msgid "Couldn't find what has the tag “{tag}”"
 msgstr "לא ניתן היה למצוא פריטים עם התגית \"{tag}\""
+
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "PC status"
+msgstr "מצב המחשב"
+
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "{used} of {total} in use"
+msgstr "{used} מתוך {total} בשימוש"
+
+#. the processor, in the sidebar's list of how busy the PC is. There is room for about five letters.
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "CPU"
+msgstr "CPU"
+
+#. the PC's memory, beside CPU and VRAM. There is room for about five letters.
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "RAM"
+msgstr "RAM"
+
+#. the graphics card's memory, beside CPU and RAM. There is room for about five letters.
+#: crates/glint-views/src/components/sidebar/meters.rs
+msgid "VRAM"
+msgstr "VRAM"
 
 #: crates/glint-views/src/components/sidebar/pins.rs
 msgid "Move to Quick access"
@@ -17605,6 +17683,14 @@ msgstr "שנה תיקייה…"
 #: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
 msgid "Clean up another folder"
 msgstr "נקה תיקייה אחרת"
+
+#: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
+#: crates/glint-views/src/dialogs/history/chrome.rs
+#: crates/glint-views/src/dialogs/timeline/chrome.rs
+#: crates/glint-views/src/dialogs/versions.rs
+#: crates/glint-views/src/dialogs/xray.rs
+msgid "Refresh (F5)"
+msgstr "רענון (F5)"
 
 #: crates/glint-views/src/dialogs/cleanup/dialog/chrome.rs
 msgid "What to look for"
@@ -21707,6 +21793,11 @@ msgstr ""
 "Windows שומר את התיקייה שבחלונית השנייה סגורה: פתח שם תיקייה אחרת כדי להעתיק "
 "אליה"
 
+#. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
+#: crates/glint-views/src/notices.rs
+msgid "Show two panes first ({0})"
+msgstr "הצג תחילה שתי חלוניות ({0})"
+
 #: crates/glint-views/src/notices.rs
 msgid "Open a folder in the other pane first"
 msgstr "פתח תחילה תיקייה בחלונית השנייה"
@@ -22103,6 +22194,14 @@ msgid "{doing}…"
 msgstr "{doing}…"
 
 #: crates/glint-views/src/notices.rs
+msgid "A zip, 7z, rar or tar file, for example."
+msgstr "קובץ zip,‏ 7z,‏ rar או tar, למשל."
+
+#: crates/glint-views/src/notices.rs
+msgid "Select an archive to extract"
+msgstr "בחר ארכיון לחילוץ"
+
+#: crates/glint-views/src/notices.rs
 msgid "They took a moment to extract: drag them again."
 msgstr "לקח רגע לחלץ אותם: גרור אותם שוב."
 
@@ -22489,6 +22588,21 @@ msgstr "אפשר…"
 #: crates/glint-views/src/plugins/showing.rs
 msgid "The plugin “{name}” needs {engine}, which runs its code."
 msgstr "התוסף \"{name}\" צריך את {engine}, שמריץ את הקוד שלו."
+
+#~ msgid ""
+#~ "Folders and Win+E open here, other programs' Open and Save dialogs show "
+#~ "Glint, and Glint waits in the tray from when you sign in"
+#~ msgstr ""
+#~ "תיקיות ו-Win+E נפתחים כאן, תיבות הדו-שיח לפתיחה ולשמירה של תוכניות אחרות "
+#~ "מציגות את Glint, ו-Glint ממתין במגש המערכת מרגע הכניסה לחשבון"
+
+#~ msgid ""
+#~ "Double-clicking a folder in File Explorer or on the desktop opens it "
+#~ "here. Drives, This PC, the Recycle Bin and libraries stay in File "
+#~ "Explorer."
+#~ msgstr ""
+#~ "לחיצה כפולה על תיקייה בסייר הקבצים או על שולחן העבודה פותחת אותה כאן. "
+#~ "כוננים, מחשב זה, סל המיחזור וספריות נשארים בסייר הקבצים."
 
 #~ msgid "Hide sections and places, or put them in another order"
 #~ msgstr "הסתר מקטעים ומיקומים, או סדר אותם מחדש"

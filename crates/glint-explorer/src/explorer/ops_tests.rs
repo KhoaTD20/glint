@@ -1974,7 +1974,7 @@ fn copying_to_the_other_pane_says_why_when_there_is_no_folder_there(cx: &mut Tes
     assert!(h.go(cx, "C:\\a"));
     h.run(cx, |e, cx| e.select_only(Some(Path::new("C:\\a\\one.txt")), cx));
     h.task(cx, |e, cx| e.copy_to_other_pane(JobKind::Copy, None, cx));
-    assert_eq!(h.said(), [OpNotice::OtherPane(OtherPane::NoFolder)]);
+    assert_eq!(h.said(), [OpNotice::OtherPane(OtherPane::OnlyOne)]);
 
     // The other pane is on This PC, which has no folder to copy into either.
     h.run(cx, Explorer::toggle_dual);

@@ -606,6 +606,90 @@ fn extract_here_makes_a_folder_next_to_the_archive_selects_it_and_undo_recycles_
     assert_eq!(h.disk.bin_names(), ["أرشيف"]);
 }
 
+/// F3: each archive of the selection into its own folder, all of them selected at the end; the rest of the selection is
+/// left alone.
+#[gpui_kit::test]
+fn f3_extracts_every_archive_selected_each_into_its_own_folder(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    h.disk.folder(
+        "C:\\b",
+        vec![
+            file("C:\\b", "b1.txt", 1, 1),
+            file("C:\\b", "first.zip", 5000, 2),
+            file("C:\\b", "second.7z", 5000, 3),
+        ],
+    );
+    h.disk.archive_contents("C:\\b\\second.7z", &[("c.txt", 7)]);
+    h.disk.archive_contents("C:\\b\\first.zip", &[("b.txt", 5)]);
+    assert!(h.go(cx, "C:\\b"));
+    let rows = ["b1.txt", "first.zip", "second.7z"].map(|name| format!("C:\\b\\{name}"));
+    h.run(cx, |e, cx| e.set_selection(&rows, None, None, cx));
+    h.task(cx, Explorer::extract_selected);
+    let extracted: Vec<PathBuf> = h.disk.extractions().into_iter().map(|(path, _)| path).collect();
+    assert_eq!(extracted.len(), 2, "{extracted:?}");
+    assert!(h.disk.exists("C:\\b\\first\\b.txt"));
+    assert!(h.disk.exists("C:\\b\\second\\c.txt"));
+    let mut selected = h.selected(cx);
+    selected.sort();
+    assert_eq!(selected, ["C:\\b\\first", "C:\\b\\second"]);
+}
+
+/// An archive that can't be extracted says so, and the next one is extracted all the same.
+#[gpui_kit::test]
+fn f3_goes_on_after_an_archive_that_fails(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    h.disk.folder(
+        "C:\\b",
+        vec![
+            file("C:\\b", "b1.txt", 1, 1),
+            file("C:\\b", "first.zip", 5000, 2),
+            file("C:\\b", "second.7z", 5000, 3),
+        ],
+    );
+    h.disk.archive_contents("C:\\b\\second.7z", &[("c.txt", 7)]);
+    h.disk.archive_contents("C:\\b\\first.zip", &[("b.txt", 5)]);
+    assert!(h.go(cx, "C:\\b"));
+    h.disk.fail_archive_next("The archive is damaged");
+    let rows = ["b1.txt", "first.zip", "second.7z"].map(|name| format!("C:\\b\\{name}"));
+    h.run(cx, |e, cx| e.set_selection(&rows, None, None, cx));
+    h.task(cx, Explorer::extract_selected);
+    let failed = h
+        .said()
+        .iter()
+        .filter(|n| matches!(n, ArchiveNotice::Failed { .. }))
+        .count();
+    assert_eq!(failed, 1);
+    let made = ["C:\\b\\first", "C:\\b\\second"].map(|folder| h.disk.exists(folder));
+    assert_eq!(made.iter().filter(|made| **made).count(), 1, "{made:?}");
+}
+
+#[gpui_kit::test]
+fn f3_without_an_archive_selected_says_to_select_one(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    h.run(cx, |e, cx| e.select_only(Some(Path::new("C:\\a\\one.txt")), cx));
+    h.task(cx, Explorer::extract_selected);
+    assert_eq!(h.said(), [ArchiveNotice::NoArchive]);
+    assert!(h.disk.extractions().is_empty());
+}
+
+/// F4: a zip file beside what is selected.
+#[gpui_kit::test]
+fn f4_makes_a_zip_of_the_selection(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    h.run(cx, |e, cx| e.select_only(None, cx));
+    h.task(cx, Explorer::compress_selected);
+    assert!(!h.disk.exists("C:\\a\\one.zip"), "nothing is selected");
+    h.run(cx, |e, cx| e.select_only(Some(Path::new("C:\\a\\one.txt")), cx));
+    h.task(cx, Explorer::compress_selected);
+    assert!(h.disk.exists("C:\\a\\one.zip"));
+}
+
 #[gpui_kit::test]
 fn extracting_a_single_compressed_file_shows_the_file_itself(cx: &mut TestAppContext) {
     let _guard = testing::lock();

@@ -47,7 +47,7 @@ use crate::components::plugin_pages::PluginPages;
 use crate::components::preview::{self, PreviewPane};
 use crate::components::readme::{self, ReadmeCard};
 use crate::components::shown::{Shown, shown_in};
-use crate::components::sidebar::Sidebar;
+use crate::components::sidebar::{Meters, Sidebar};
 use crate::components::status_bar::StatusBar;
 use crate::components::tab_strip::{TabStrip, menu as tab_menu};
 use crate::components::theme_gallery::Presses;
@@ -222,6 +222,8 @@ pub(crate) struct Workspace {
     tabs: Entity<TabStrip>,
     address: Entity<AddressBar>,
     sidebar: Entity<Sidebar>,
+    /// How busy this PC is, at the foot of the sidebar.
+    meters: Entity<Meters>,
     status: Entity<StatusBar>,
     /// The copy queue's panel (or its pill), over the bottom end of the window.
     queue: Entity<CopyQueue>,
@@ -295,6 +297,11 @@ impl Workspace {
         self.preview.as_ref()
     }
 
+    /// The lines at the foot of the sidebar that say how busy this PC is.
+    pub(crate) fn meters(&self) -> &Entity<Meters> {
+        &self.meters
+    }
+
     /// Builds the window's views, their wiring, and the window's place in core's window list.
     pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut subscriptions = Vec::new();
@@ -327,6 +334,7 @@ impl Workspace {
         });
         let address = cx.new(|cx| AddressBar::new(window, cx));
         let sidebar = cx.new(|cx| Sidebar::new(window, cx));
+        let meters = cx.new(|cx| Meters::new(&sidebar, cx));
         let status = cx.new(|cx| StatusBar::new(window, cx));
         let queue = cx.new(|cx| CopyQueue::new(window, cx));
         let menus = cx.new(MenuHost::new);
@@ -360,6 +368,7 @@ impl Workspace {
             tabs,
             address,
             sidebar,
+            meters,
             status,
             queue,
             menus,

@@ -242,6 +242,17 @@ impl Workspace {
         )
     }
 
+    /// The window's key context. The keys of a dialog's window, and those of one that tries a theme on, are bound in a
+    /// context of their own beside it.
+    pub(super) fn key_context(&self, in_dialog: bool) -> &'static str {
+        match (in_dialog, self.is_trying()) {
+            (false, false) => "Workspace",
+            (true, false) => "Workspace FileDialog",
+            (false, true) => "Workspace TryingTheme",
+            (true, true) => "Workspace FileDialog TryingTheme",
+        }
+    }
+
     /// F8 and F9 of the window while a theme is tried on, wherever the keyboard is.
     pub(super) fn trial_keys(&self, root: Stateful<Div>, cx: &mut Context<Self>) -> Stateful<Div> {
         if !self.is_trying() {

@@ -133,24 +133,38 @@ Var OldDesktopShortcut
   ${EndIf}
 !macroend
 
+; What a double-click ran before Glint, where it runs this copy now. $R1 is this copy's exe in quotes, $R2 its length.
+!macro GLINT_GIVE_BACK_DEFAULT PLACE
+  ReadRegStr $R0 HKCU "Software\Classes\${PLACE}\${PRODUCTNAME}\command" ""
+  StrCpy $R0 $R0 $R2
+  ${If} $R0 == $R1
+    ReadRegStr $R0 HKCU "Software\Classes\${PLACE}" ""
+    ${If} $R0 == "${PRODUCTNAME}"
+      ClearErrors
+      ReadRegStr $R0 HKCU "Software\Classes\${PLACE}\${PRODUCTNAME}" "PreviousDefault"
+      ${If} ${Errors}
+        DeleteRegValue HKCU "Software\Classes\${PLACE}" ""
+      ${Else}
+        WriteRegStr HKCU "Software\Classes\${PLACE}" "" $R0
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+; This PC's or the Recycle Bin's entry, by its class, and the keys above it once empty.
+!macro GLINT_REMOVE_NAMED CLASS
+  !insertmacro GLINT_GIVE_BACK_DEFAULT "CLSID\${CLASS}\shell"
+  !insertmacro GLINT_REMOVE_VERB "CLSID\${CLASS}\shell"
+  DeleteRegKey /ifempty HKCU "Software\Classes\CLSID\${CLASS}\shell"
+  DeleteRegKey /ifempty HKCU "Software\Classes\CLSID\${CLASS}"
+!macroend
+
 !macro GLINT_REMOVE_EXPLORER_VERBS
   ; Commands start with this copy's exe in quotes.
   StrCpy $R1 '"$INSTDIR\${MAINBINARYNAME}.exe"'
   StrLen $R2 $R1
-  ReadRegStr $R0 HKCU "Software\Classes\Directory\shell\${PRODUCTNAME}\command" ""
-  StrCpy $R0 $R0 $R2
-  ${If} $R0 == $R1
-    ReadRegStr $R0 HKCU "Software\Classes\Directory\shell" ""
-    ${If} $R0 == "${PRODUCTNAME}"
-      ClearErrors
-      ReadRegStr $R0 HKCU "Software\Classes\Directory\shell\${PRODUCTNAME}" "PreviousDefault"
-      ${If} ${Errors}
-        DeleteRegValue HKCU "Software\Classes\Directory\shell" ""
-      ${Else}
-        WriteRegStr HKCU "Software\Classes\Directory\shell" "" $R0
-      ${EndIf}
-    ${EndIf}
-  ${EndIf}
+  !insertmacro GLINT_GIVE_BACK_DEFAULT "Directory\shell"
+  !insertmacro GLINT_GIVE_BACK_DEFAULT "Drive\shell"
   ; "explore", which apps name to have a folder shown, taken while folders open in this copy by default.
   ReadRegStr $R0 HKCU "Software\Classes\Directory\shell\explore\command" ""
   StrCpy $R0 $R0 $R2
@@ -166,6 +180,8 @@ Var OldDesktopShortcut
   DeleteRegKey /ifempty HKCU "Software\Classes\Directory"
   DeleteRegKey /ifempty HKCU "Software\Classes\Drive\shell"
   DeleteRegKey /ifempty HKCU "Software\Classes\Drive"
+  !insertmacro GLINT_REMOVE_NAMED "{20D04FE0-3AEA-1069-A2D8-08002B30309D}"
+  !insertmacro GLINT_REMOVE_NAMED "{645FF040-5081-101B-9F08-00AA002F954E}"
   ; Win+E opening Glint: Windows' own key for it goes, so Win+E opens File Explorer again.
   ReadRegStr $R0 HKCU "Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command" ""
   StrCpy $R0 $R0 $R2

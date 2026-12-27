@@ -1,10 +1,12 @@
 //! Settings → Windows: one switch that has Glint wherever Windows would show File Explorer, and the switches it stands for:
 //! "Open in Glint" on File Explorer's right-click menu, opening folders here when they are double-clicked, and Win+E. Core
-//! does the registry work (verbs.rs).
+//! does the registry work (verbs.rs). An installed Glint asks once, after its first start, whether to turn the one switch
+//! on ([`offer`]).
 
 use super::SettingsView;
 use super::backend::Backend;
 use super::widgets::{self, bad};
+use crate::dialogs::{self, Choice, Question};
 use crate::kit::prelude::*;
 use crate::{state, t, theme};
 use glint_core::verbs::Integration;
@@ -99,6 +101,90 @@ fn with_line(hint: &SharedString, more: &SharedString) -> SharedString {
     format!("{hint}\n{more}").into()
 }
 
+/// The key the question of [`offer`] is remembered by ([`first_notice`](crate::persistence::first_notice)).
+const OFFERED: &str = "offer-main-explorer";
+
+/// Asks, once ever, whether Glint is to take File Explorer's place, where this copy is one that can and hasn't yet. The
+/// switch in Settings does the same at any time, and gives the place back.
+pub fn offer(window: &mut Window, cx: &mut App) {
+    if cx.has_global::<crate::core_bridge::Core>() {
+        offer_with(super::app_backend(cx), window, cx);
+    }
+}
+
+/// [`offer`], with `backend` for core.
+pub(super) fn offer_with(backend: Arc<dyn Backend>, window: &mut Window, cx: &mut App) {
+    let asked = backend.explorer_integration();
+    window
+        .spawn(cx, async move |cx| {
+            let Ok(now) = asked.await else { return };
+            if !now.available || (now.on.by_default && now.on.win_e) {
+                return;
+            }
+            cx.update(|window, cx| {
+                if crate::persistence::first_notice(cx, OFFERED, "1") {
+                    ask_to_take_over(backend, window, cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
+}
+
+/// The question itself. Closed in any way but its main button, nothing changes.
+fn ask_to_take_over(backend: Arc<dyn Backend>, window: &mut Window, cx: &mut App) {
+    let message = t!(
+        "Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, other programs' Open and Save dialogs will show Glint, and Glint will start with Windows and wait in the tray. To go back to File Explorer at any time, turn off “Use Glint as the main file explorer” in Settings, under Windows. Uninstalling Glint gives everything back too."
+    );
+    dialogs::choose(
+        window,
+        cx,
+        t!("Use Glint instead of File Explorer?"),
+        message,
+        vec![Choice::leave("keep-file-explorer", t!("Keep File Explorer"))],
+        Choice::new("use-glint", t!("Use Glint"), move |window, cx| {
+            take_over_from(&backend, window, cx);
+        }),
+        Question::Plain,
+    );
+}
+
+/// Turns on what the one switch stands for, and says how it went.
+fn take_over_from(backend: &Arc<dyn Backend>, window: &mut Window, cx: &mut App) {
+    let asked = backend.set_explorer_integration(true, true, Some(true));
+    window
+        .spawn(cx, async move |cx| {
+            let answer = asked.await;
+            cx.update(|window, cx| match answer {
+                Ok(_) => {
+                    state::update(cx, |s| set_beside(s, true));
+                    let how_back = t!(
+                        "To go back to File Explorer, turn off “Use Glint as the main file explorer” in Settings, under Windows."
+                    );
+                    let done = Notification::success(how_back).title(t!("Glint is now the main file explorer"));
+                    window.push_notification(done, cx);
+                }
+                Err(error) => bad(
+                    window,
+                    cx,
+                    t!("Couldn't change File Explorer's settings"),
+                    error.to_string(),
+                ),
+            })
+            .ok();
+        })
+        .detach();
+}
+
+/// The settings of Glint's own that the one switch stands for. Turned off, Glint stays in the tray as it was.
+fn set_beside(settings: &mut Settings, on: bool) {
+    settings.file_dialogs.on = on;
+    if on {
+        settings.startup.keep_in_tray = true;
+        settings.startup.start_with_windows = true;
+    }
+}
+
 impl SettingsView {
     /// Whether Glint is wherever Windows and other programs would show File Explorer, and there from sign-in on, as the
     /// one switch leaves it.
@@ -115,7 +201,7 @@ impl SettingsView {
         let hint = if available {
             with_line(
                 &t!(
-                    "Folders and Win+E open here, other programs' Open and Save dialogs show Glint, and Glint waits in the tray from when you sign in"
+                    "Folders, drives, This PC, the Recycle Bin and Win+E open here, other programs' Open and Save dialogs show Glint, and Glint waits in the tray from when you sign in"
                 ),
                 // For translators: “Quick search” is the page of Settings with the switches “Keep running in the tray” and
                 // “Start with Windows”, which stay on.
@@ -146,13 +232,7 @@ impl SettingsView {
             let menu = rows.flags().1;
             rows.change(on || menu, on, on, window, cx);
         });
-        state::update(cx, |s| {
-            s.file_dialogs.on = on;
-            if on {
-                s.startup.keep_in_tray = true;
-                s.startup.start_with_windows = true;
-            }
-        });
+        state::update(cx, |s| set_beside(s, on));
     }
 }
 
@@ -195,7 +275,7 @@ impl Render for FileExplorerRows {
                 "file-explorer-default",
                 t!("Open folders in Glint by default"),
                 hint(t!(
-                    "Double-clicking a folder in File Explorer or on the desktop opens it here. Drives, This PC, the Recycle Bin and libraries stay in File Explorer."
+                    "Double-clicking a folder or a drive in File Explorer, or a folder, This PC or the Recycle Bin on the desktop, opens it here. Libraries, Control Panel and phones stay in File Explorer."
                 )),
                 by_default,
                 disabled,

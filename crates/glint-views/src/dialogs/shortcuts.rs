@@ -70,7 +70,7 @@ const TAB_KEYS: &[&str] = &[
     "ctrl-shift-d",
     "ctrl-m",
     "ctrl-shift-m",
-    "f6",
+    "ctrl-f6",
     "ctrl-shift-u",
     "ctrl-shift-g",
     "ctrl-shift-enter",
@@ -99,7 +99,7 @@ pub fn group_of(binding: &Binding) -> Group {
         "AddressFind" => Group::Text,
         "QuickLook" | "Preview" => Group::QuickLook,
         "Compare" => Group::Compare,
-        "FileList" if matches!(binding.keys, "ctrl-enter" | "tab") => Group::Tabs,
+        "FileList" if matches!(binding.keys, "ctrl-enter" | "tab" | "f5" | "f6") => Group::Tabs,
         "FileList" => Group::Files,
         _ if TAB_KEYS.contains(&binding.keys) => Group::Tabs,
         _ if ANYWHERE_KEYS.contains(&binding.keys) => Group::Anywhere,
@@ -846,13 +846,13 @@ mod tests {
                 .find(|row| row.what == what)
                 .map(|row| row.keys_in_words())
         };
-        assert_eq!(row("Type a path").as_deref(), Some("Ctrl+L / Alt+D / F4"));
+        assert_eq!(row("Type a path").as_deref(), Some("Ctrl+L / Alt+D"));
         assert_eq!(
             row("Search this folder and its subfolders: names, and inside the files").as_deref(),
-            Some("Ctrl+F / Ctrl+E / F3 / Ctrl+Shift+F")
+            Some("Ctrl+F / Ctrl+E / Ctrl+Shift+F")
         );
-        assert_eq!(row("Refresh").as_deref(), Some("F5 / Ctrl+R"));
-        assert_eq!(row("The other pane").as_deref(), Some("F6 / Tab"));
+        assert_eq!(row("Refresh").as_deref(), Some("Ctrl+R"));
+        assert_eq!(row("The other pane").as_deref(), Some("Ctrl+F6 / Tab"));
         assert_eq!(row("Columns").as_deref(), Some("Ctrl+Shift+9"));
         assert_eq!(
             row("The menu of what's selected (or the menu key)").as_deref(),

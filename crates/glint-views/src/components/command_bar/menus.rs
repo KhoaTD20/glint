@@ -369,14 +369,14 @@ pub(super) fn edits_menu(f: &Facts, fold: Fold, copied_path: bool) -> Vec<Node> 
             t!("Copy to the other pane"),
             IconName::CopyPlus,
             Pick::CopyToOther,
-            None,
+            Some(&crate::actions::CopyToOtherPane),
         )));
         nodes.push(Node::Item(
             picked(
                 t!("Move to the other pane"),
                 IconName::FolderOutput,
                 Pick::MoveToOther,
-                None,
+                Some(&crate::actions::MoveToOtherPane),
             )
             .disabled(f.access.read_only),
         ));

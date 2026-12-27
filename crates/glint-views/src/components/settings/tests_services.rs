@@ -271,6 +271,63 @@ fn assert_hint_says(visual: &mut VisualTestContext, row: &'static str, words: &s
     assert!(hint.contains(words), "{hint}");
 }
 
+/// An installed Glint asks once whether to take File Explorer's place. Declined, nothing changes and it doesn't ask again.
+#[gpui_kit::test]
+fn taking_file_explorers_place_is_offered_once(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let fake = Arc::new(Fake::new());
+    let (mut visual, _) = open_settings(cx, &fake, None);
+    let offer = |visual: &mut VisualTestContext| {
+        let backend: Arc<dyn Backend> = fake.clone();
+        visual.update(|window, cx| integration::offer_with(backend, window, cx));
+    };
+    offer(&mut visual);
+    settle(&mut visual, |visual| has(visual, "Use Glint instead of File Explorer?"));
+    let question = testing::by_id(&mut visual, "confirm");
+    let says = question.description().unwrap_or_default();
+    assert!(says.contains("To go back to File Explorer"), "{says}");
+    click(&mut visual, "keep-file-explorer");
+    settle(&mut visual, |visual| {
+        !has(visual, "Use Glint instead of File Explorer?")
+    });
+    assert_eq!(fake.calls(), Vec::<String>::new());
+    assert!(!settings(&mut visual).file_dialogs.on);
+    offer(&mut visual);
+    visual.run_until_parked();
+    assert!(!has(&mut visual, "Use Glint instead of File Explorer?"));
+}
+
+#[gpui_kit::test]
+fn agreeing_to_the_offer_does_what_the_switch_does(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let fake = Arc::new(Fake::new());
+    let (mut visual, _) = open_settings(cx, &fake, None);
+    let backend: Arc<dyn Backend> = fake.clone();
+    visual.update(|window, cx| integration::offer_with(backend, window, cx));
+    settle(&mut visual, |visual| has(visual, "Use Glint instead of File Explorer?"));
+    click(&mut visual, "use-glint");
+    settle(&mut visual, |visual| has(visual, "Glint is now the main file explorer"));
+    assert_eq!(fake.calls(), ["set_explorer_integration true true Some(true)"]);
+    let now = settings(&mut visual);
+    assert!(now.file_dialogs.on && now.startup.keep_in_tray && now.startup.start_with_windows);
+}
+
+/// A copy that can't take the place (a portable one) isn't asked about it, and is asked once it can.
+#[gpui_kit::test]
+fn a_copy_that_cannot_take_the_place_does_not_ask(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut portable = Fake::new();
+    portable.integration_available = false;
+    let fake = Arc::new(portable);
+    let (mut visual, _) = open_settings(cx, &fake, None);
+    let backend: Arc<dyn Backend> = fake.clone();
+    visual.update(|window, cx| integration::offer_with(backend, window, cx));
+    visual.run_until_parked();
+    assert!(!has(&mut visual, "Use Glint instead of File Explorer?"));
+    let asked = visual.update(|_, cx| persistence::first_notice(cx, "offer-main-explorer", "1"));
+    assert!(asked, "it wasn't noted as asked");
+}
+
 /// One switch has Glint wherever File Explorer would be, and there from sign-in on. Turned off, File Explorer is back, and
 /// Glint stays in the tray and on File Explorer's menu. The switch stays under the pointer.
 #[gpui_kit::test]

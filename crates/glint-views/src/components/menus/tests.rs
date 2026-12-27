@@ -936,11 +936,8 @@ fn the_folder_shown_has_paste_undo_new_and_the_folders_tools() {
         ]
     );
     assert_eq!(find(&menu, "Paste").and_then(|e| e.hint.as_deref()), Some("Ctrl+V"));
-    assert_eq!(find(&menu, "Refresh").and_then(|e| e.hint.as_deref()), Some("F5"));
-    assert_eq!(
-        find(&menu, "New folder").and_then(|e| e.hint.as_deref()),
-        Some("Ctrl+Shift+N")
-    );
+    assert_eq!(find(&menu, "Refresh").and_then(|e| e.hint.as_deref()), Some("Ctrl+R"));
+    assert_eq!(find(&menu, "New folder").and_then(|e| e.hint.as_deref()), Some("F7"));
     assert_eq!(
         find(&menu, "Select all").and_then(|e| e.hint.as_deref()),
         Some("Ctrl+A")

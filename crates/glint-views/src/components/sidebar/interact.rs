@@ -91,7 +91,12 @@ impl Sidebar {
                 folded: Some(_),
                 ..
             } => self.toggle_fold(section, cx),
-            Row::Heading { .. } | Row::Offer { .. } | Row::Note { .. } | Row::Workspaces | Row::Foot(_) => {}
+            Row::Heading { .. }
+            | Row::Offer { .. }
+            | Row::Note { .. }
+            | Row::Workspaces
+            | Row::Meters
+            | Row::Foot(_) => {}
         }
     }
 
@@ -355,6 +360,20 @@ impl Sidebar {
         }
         nodes.push(Self::edit_row());
         self.show_own_menu(nodes, t!(foot.title()), at, window, cx);
+    }
+
+    /// Opens the right-click menu of the lines that say how busy this PC is.
+    pub(super) fn open_meters_menu(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        if self.editing || self.offer.is_some() {
+            return;
+        }
+        let hide = SidebarChoice::Hide(SidebarPart::Meters);
+        let nodes = vec![
+            Entry::pick(t!("Hide from sidebar"), IconName::EyeOff, hide).node(),
+            Node::Separator,
+            Self::edit_row(),
+        ];
+        self.show_own_menu(nodes, t!(super::meters::TITLE), at, window, cx);
     }
 
     /// Opens the right-click menu on the Workspaces button.

@@ -72,7 +72,7 @@ Glint needs Windows 10 or 11, 64-bit, and nothing else: it draws its own window,
 -   **Themes that change the whole window:** colors, icons, shapes and fonts, where the tabs, the sidebar and the toolbar are, and what is behind it all, with snow, rain and fireflies that move. **Settings → Themes → Open the gallery** shows [92 to begin with](https://shadijhade.github.io/glint-themes/). Try one on your own window, and keep all of it or only the parts you like. **Settings → Layout** moves the tabs, the sidebar and the toolbar without a theme, and can hide the folder header, the column headers and the toolbar ([#114](https://github.com/shadijhade/glint/issues/114), [#115](https://github.com/shadijhade/glint/issues/115)).
 -   **Plugins, with a marketplace in Glint:** [13 to begin with](https://shadijhade.github.io/glint-plugins/), for Git, photos, videos, PDFs, mail, 3D models, SFTP and S3 servers, and for making themes. `Ctrl+K`, then **Plugin marketplace**, shows what each one adds and what it may do before you install it. **Make a plugin** begins one of your own ([how](https://github.com/shadijhade/glint-plugins/blob/master/GUIDE.md)).
 -   **Sort photos in Quick Look:** it takes the shape of the picture and can be dragged aside ([#83](https://github.com/shadijhade/glint/issues/83)). `Delete` and the labels on `Alt+1`…`Alt+9` work in it, and the next photo of the same size opens at the spot you zoomed into. HEIC, AVIF and RAW photos stay sharp when you zoom in, and GIFs play (made by [PortgasDev](https://github.com/PortgasDev), [#92](https://github.com/shadijhade/glint/issues/92)).
--   **Files where they belong, from the keyboard:** `F7` puts the selection in a new folder, `Ctrl+Shift+S` moves it to a folder you use (type a few letters of that folder's name), `Ctrl+J` goes to the newest item ([#68](https://github.com/shadijhade/glint/issues/68)), and `Ctrl+Y` does again what `Ctrl+Z` took back.
+-   **Files where they belong, from the keyboard:** `Shift+F7` puts the selection in a new folder, `Ctrl+Shift+S` moves it to a folder you use (type a few letters of that folder's name), `Ctrl+J` goes to the newest item ([#68](https://github.com/shadijhade/glint/issues/68)), and `Ctrl+Y` does again what `Ctrl+Z` took back.
 -   **Better names:** `F2` suggests some, such as a document's title, a song's artist and title, or the day a photo was taken. **Batch rename** takes all the names as text, such as a column pasted from Excel.
 -   **Drag and drop goes further:** hold dragged files over a folder and it opens. Hold them over a program for a moment, then drop them, and they open in it. You can also drag a picture from a web page, or an attachment from an email, into a folder.
 -   **`Ctrl+K` knows more:** type `select *.tmp`, `undo` for one of the last ten steps, or the name of a setting or a tab, also of one you closed.
@@ -367,7 +367,8 @@ A tour of what Glint does. **Every feature, in detail: [docs/features.md](docs/f
 | `Ctrl+F` | Search: typing filters the folder, `Enter` searches below it |
 | `Ctrl+Alt+F` | Quick search over every drive, from any app |
 | `Ctrl+T` · `Ctrl+W` · `Ctrl+Shift+T` | New tab · close it · bring the last one back |
-| `Ctrl+Shift+D` · `F6` | Two panes · switch between them |
+| `Ctrl+Shift+D` · `Tab` | Two panes · switch between them |
+| `F5` · `F6` | Copy · move the selection to the other pane |
 | `F2` | Rename (several selected: batch rename) |
 | `Alt+1`…`Alt+9` · `Alt+T` · `Alt+N` | A label (`Alt+0`: none) · the tags · the comment |
 | `Ctrl+Z` · `Ctrl+Y` | Undo the last copy, move, rename, delete or new item · Redo it |
@@ -397,12 +398,14 @@ A tour of what Glint does. **Every feature, in detail: [docs/features.md](docs/f
 | `Ctrl+Shift+M` | Compare the two panes |
 | `Ctrl+Shift+U` | Swap the panes |
 | `Ctrl+M` | Compare two selected files (or one selected in each pane) |
-| `F6` | Switch to the other pane |
+| `F5` | Copy the selection to the other pane |
+| `F6` | Move the selection to the other pane |
+| `Tab` / `Ctrl+F6` | Switch to the other pane |
 | `Alt+Left` / `Backspace` / mouse button 4 · `Alt+Right` / mouse button 5 · `Alt+Up` / `Ctrl+Backspace` | Back · Forward · Up, a folder a press as far as This PC |
 | `Alt+Down` | Back down, toward the folder you came out of |
-| `Ctrl+L` / `Alt+D` / `F4` | Type a path in the address bar |
+| `Ctrl+L` / `Alt+D` | Type a path in the address bar |
 | `Ctrl+Shift+L` | Go to the path you copied, in File Explorer's address bar or with its **Copy as path** |
-| `Ctrl+F` / `Ctrl+E` / `F3` | Search: typing filters (and searches subfolders, where instant search covers them), `Enter` searches subfolders, `Esc` clears |
+| `Ctrl+F` / `Ctrl+E` | Search: typing filters (and searches subfolders, where instant search covers them), `Enter` searches subfolders, `Esc` clears |
 | `Esc` | Back out of one thing a press: a menu, a dialog, a rename, the selection, the search. With nothing left, it minimizes the window |
 | `Ctrl+Shift+F` | Search this folder and below: names, and inside the files |
 | `Ctrl+Shift+2` / `Ctrl+Shift+6` / `Ctrl+Shift+9` | Grid view (thumbnails) / list view / columns view |
@@ -423,10 +426,14 @@ A tour of what Glint does. **Every feature, in detail: [docs/features.md](docs/f
 | `Ctrl+Z` | Undo the last copy, move, rename, delete, new item or batch rename |
 | `Ctrl+Y` / `Ctrl+Shift+Z` | Redo what Undo took back |
 | `Ctrl+Shift+N` | New folder |
-| `F7` | Put the selection in a new folder |
+| `F3` | Extract the selected archives, each into a folder named after it |
+| `F4` | Compress the selection to a zip file |
+| `F7` / `Ctrl+Shift+N` | New folder |
+| `F8` / `Delete` | Move the selection to the Recycle Bin |
+| `Shift+F7` | Put the selection in a new folder |
 | `Ctrl+Shift+S` | Move the selection to a folder you use, by a few letters of that folder's name (`Ctrl+Enter` copies it there) |
 | `Alt+Enter` | Properties |
-| `F5` / `Ctrl+R` | Refresh |
+| `Ctrl+R` | Refresh |
 | `Ctrl+H` | Show or hide hidden items |
 | `Ctrl+B` | Flat view: every file in this folder and its subfolders as one list (with a Folder column), until you press it again |
 | `Ctrl+Shift+H` | Time Machine: the folder's past, from shadow copies and the change journal |

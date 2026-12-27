@@ -338,7 +338,7 @@ fn the_path_is_crumbs_each_a_named_button_and_the_buttons_are_named(cx: &mut Tes
         "Back (Alt+Left)",
         "Forward (Alt+Right)",
         "Up (Alt+Up, Ctrl+Backspace)",
-        "Refresh (F5)",
+        "Refresh (Ctrl+R)",
         "Type a path (Ctrl+L)",
         "Copy folder path",
     ] {
@@ -1072,11 +1072,11 @@ fn the_key_for_the_copied_path_closes_the_box_only_when_there_is_one(cx: &mut Te
     let mut rig = rig(cx, false, 900., "C:\\Users\\me");
     rig.disk.on_resolve("C:\\Windows", "C:\\Windows", true);
     rig.focus_address();
-    rig.visual.dispatch_action(crate::actions::GoToCopied);
+    rig.visual.dispatch_action(actions::GoToCopied);
     rig.settle();
     assert!(rig.bar.read_with(&rig.visual, |bar, _| bar.is_editing()));
     rig.board.put(Clip::Path("C:\\Windows".into()));
-    rig.visual.dispatch_action(crate::actions::GoToCopied);
+    rig.visual.dispatch_action(actions::GoToCopied);
     rig.settle();
     assert_eq!(rig.path(), "C:\\Windows");
     assert!(!rig.bar.read_with(&rig.visual, |bar, _| bar.is_editing()));
@@ -1111,7 +1111,7 @@ fn escape_gives_up_and_the_crumbs_come_back(cx: &mut TestAppContext) {
 fn the_explorer_asking_for_a_path_opens_the_box_and_a_navigation_closes_it(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut rig = rig(cx, false, 900., "C:\\Users\\me");
-    // Ctrl+L, F4 and Ctrl+D just set the explorer's flag: the bar follows.
+    // Ctrl+L, Alt+D and Ctrl+D just set the explorer's flag: the bar follows.
     rig.visual.update(|_, cx| {
         rig.explorer.update(cx, |e, cx| {
             e.editing_address = true;
@@ -1198,7 +1198,7 @@ fn escape_clears_the_search_and_the_next_one_is_the_windows(cx: &mut TestAppCont
     assert_eq!(rig.events(), [AddressBarEvent::ClearFind], "there was nothing to clear");
 }
 
-/// Ctrl+F or F3 pressed by mistake: Escape undoes that, and only the next one is the window's (#44).
+/// Ctrl+F or Ctrl+E pressed by mistake: Escape undoes that, and only the next one is the window's (#44).
 #[gpui_kit::test]
 fn escape_in_a_box_nothing_was_typed_in_goes_back_to_the_files(cx: &mut TestAppContext) {
     let _guard = testing::lock();

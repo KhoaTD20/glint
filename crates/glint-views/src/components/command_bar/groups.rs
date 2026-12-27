@@ -301,7 +301,7 @@ impl CommandBar {
                         icon: IconName::CopyPlus,
                         label: t!("Copy to the other pane"),
                         shown: self.is_worded(),
-                        tip: t!("Copy to the other pane"),
+                        tip: keyed("Copy to the other pane ({0})", &[&actions::CopyToOtherPane]),
                         pressed: None,
                     },
                 )
@@ -317,7 +317,7 @@ impl CommandBar {
                         icon: IconName::FolderOutput,
                         label: t!("Move to the other pane"),
                         shown: self.is_worded(),
-                        tip: t!("Move to the other pane"),
+                        tip: keyed("Move to the other pane ({0})", &[&actions::MoveToOtherPane]),
                         pressed: None,
                     },
                 )

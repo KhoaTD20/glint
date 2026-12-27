@@ -9,7 +9,7 @@
 
 use crate::components::quick_search;
 use crate::components::settings::tools::describe_progress;
-use crate::components::settings::{CoreBackend, Fetch, Fut as SettingsFut};
+use crate::components::settings::{self, CoreBackend, Fetch, Fut as SettingsFut};
 use crate::core_bridge::CallError;
 use crate::dialogs::plugin::market;
 use crate::explorer::Explorer;
@@ -349,6 +349,15 @@ fn start_after_first_folder(
             if services.contains(&Service::Selftest) {
                 crate::selftest::start(cx);
             }
+            // Whether Glint is to take File Explorer's place, asked once, of a person who is there to answer.
+            if services.contains(&Service::OfferExplorer)
+                && !started_in_tray
+                && let Some(main) = main_window(cx)
+            {
+                // The main window is gone only as Glint quits, and the next start asks.
+                main.update(cx, |_, window, cx| settings::integration::offer(window, cx))
+                    .ok();
+            }
             // After the app updated, instant search's service follows (once per start, quietly if it can).
             if services.contains(&Service::SearchServiceUpdate)
                 && let Some(main) = main_window(cx)
@@ -363,6 +372,16 @@ fn start_after_first_folder(
             // Other programs' file dialogs, as Settings says. Off, nothing is done when one comes.
             if services.contains(&Service::FileDialogs) {
                 file_dialog::serve(cx);
+            }
+            if services.contains(&Service::Meters)
+                && let Some(workspace) = cx.try_global::<MainWorkspace>().map(|main| main.0.clone())
+                && let Some(main) = main_window(cx)
+            {
+                let meters = workspace.read(cx).meters().clone();
+                main.update(cx, |_, window, cx| {
+                    meters.update(cx, |meters, cx| meters.start(window, cx))
+                })
+                .ok();
             }
             // The file dialog jump's keys follow which window is in front, from a thread of their own, which also
             // hears the file dialogs come.
@@ -389,12 +408,16 @@ enum Service {
     QuickSearchWindow,
     /// The debug self-test.
     Selftest,
+    /// The question whether Glint is to take File Explorer's place.
+    OfferExplorer,
     /// The instant search service following the app's update.
     SearchServiceUpdate,
     /// The engine's background work: cleaning up after removed features and old tools.
     Background,
     /// Other programs' Open, Save As and folder dialogs, answered in a window of Glint's when Settings says so.
     FileDialogs,
+    /// How busy this PC is, in the sidebar: in every window's.
+    Meters,
     /// The file dialog jump's keys (Ctrl+Alt+G, Ctrl+G), to this window's folder: a secondary window's too.
     DialogJump,
 }
@@ -408,19 +431,21 @@ impl Service {
         Self::LaterLaunches,
         Self::QuickSearchWindow,
         Self::Selftest,
+        Self::OfferExplorer,
         Self::SearchServiceUpdate,
         Self::Background,
         Self::FileDialogs,
+        Self::Meters,
         Self::DialogJump,
     ];
 }
 
-/// What [`start`] brings up. The main window has all of it; a secondary window only the file dialog jump, for its
-/// own folder (the main process keeps the tray and the shortcut, the Jump List, the later launches and the service;
-/// the self-test is the main window's too).
+/// What [`start`] brings up. The main window has all of it; a secondary window the meters in its sidebar and the file
+/// dialog jump, for its own folder (the main process keeps the tray and the shortcut, the Jump List, the later launches,
+/// the question about File Explorer and the service; the self-test is the main window's too).
 fn services(secondary: bool) -> &'static [Service] {
     if secondary {
-        &[Service::DialogJump]
+        &[Service::Meters, Service::DialogJump]
     } else {
         Service::ALL
     }

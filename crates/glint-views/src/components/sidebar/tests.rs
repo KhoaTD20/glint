@@ -27,6 +27,7 @@ use std::sync::Mutex;
 mod edit;
 mod files;
 mod groups;
+mod meters;
 mod order;
 mod slim;
 
@@ -377,6 +378,7 @@ impl World {
                 Row::Tag(t) => format!("# {}", t.name),
                 Row::Workspaces => "Workspaces".to_string(),
                 Row::AddConnection => "+ add".to_string(),
+                Row::Meters => "PC status".to_string(),
                 Row::Foot(foot) => foot.title().to_string(),
                 Row::Edit(edit) => format!("{} {}", if edit.shown { "+" } else { "-" }, row_name(&edit.row)),
                 Row::Group(group) => format!("[{}]", group.name),
@@ -2244,6 +2246,8 @@ fn the_icons_the_sidebar_draws_are_in_the_embedded_assets(_cx: &mut TestAppConte
         IconName::Trash,
         IconName::Unplug,
         IconName::Monitor,
+        IconName::Cpu,
+        IconName::MemoryStick,
         IconName::ChevronDown,
         IconName::ChevronLeft,
         IconName::ChevronRight,

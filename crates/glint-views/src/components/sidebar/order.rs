@@ -172,6 +172,7 @@ impl Sidebar {
             | Row::Offer { .. }
             | Row::Workspaces
             | Row::AddConnection
+            | Row::Meters
             | Row::Foot(_)
             | Row::Edit(_)
             | Row::Reset => false,

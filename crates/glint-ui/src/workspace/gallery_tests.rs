@@ -327,7 +327,7 @@ fn settings_leads_into_the_gallery_wherever_it_was_opened_from(cx: &mut TestAppC
         frames(&mut shown.visual);
     };
     let from_the_address = |shown: &mut Shown| {
-        shown.press("f4");
+        shown.press("alt-d");
         shown.press("ctrl-,");
     };
     for opens in [from_the_menu, from_the_address] {

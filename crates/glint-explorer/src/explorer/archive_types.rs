@@ -243,6 +243,9 @@ pub enum ArchiveNotice {
         /// True when a single compressed file was written as the file itself.
         file: bool,
     },
+    /// Message `Select an archive to extract`, description `A zip, 7z, rar or tar file, for example.`: nothing selected
+    /// is an archive.
+    NoArchive,
     /// Message (id "drag-ready") `Ready to drag`, description `They took a moment to extract: drag them again.`
     ReadyToDrag,
     /// Success: `Mounted “{name}” as {drive}` (`drive` is the drive's path as core gave it, "F:\"), or

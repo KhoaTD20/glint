@@ -19,6 +19,7 @@ mod roots;
 mod search;
 mod typing;
 
+use crate::components::command_bar::keyed;
 use crate::components::peek_card::{self, PeekHost};
 use crate::components::tab_strip::menu::Popup;
 use crate::core_bridge::Core;
@@ -26,7 +27,7 @@ use crate::explorer::{
     self, CoreSource, Drive, DriveKind, Explorer, KnownFolder, NavOptions, Refresh, Source, TabId, Visit,
 };
 use crate::kit::prelude::*;
-use crate::{aware, clipboard, i18n, plugins, t, theme};
+use crate::{actions, aware, clipboard, i18n, plugins, t, theme};
 use completion::{Look, Suggestion, Typed};
 use glint_model::entries::FileEntry;
 use glint_model::location::Location;
@@ -67,7 +68,7 @@ pub enum AddressBarEvent {
     LeaveFind,
     /// The search was cleared (Escape or the clear button; the filter is already empty).
     ClearFind,
-    /// Refresh (F5) while search results are shown: run that search again. `scope` is the folder it covers, or This PC
+    /// Refresh (Ctrl+R) while search results are shown: run that search again. `scope` is the folder it covers, or This PC
     /// for every drive.
     RerunFind { query: String, scope: Location },
 }
@@ -517,7 +518,7 @@ impl AddressBar {
         (window.viewport_size().height - window.rem_size() * over).max(px(0.))
     }
 
-    /// Ctrl+L, Ctrl+D and F4 (the `FocusAddress` action): types a path, the whole of it selected.
+    /// Ctrl+L, Ctrl+D and Alt+D (the `FocusAddress` action): types a path, the whole of it selected.
     pub fn focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.editing {
             self.edit.update(cx, |input, cx| {
@@ -582,7 +583,7 @@ impl AddressBar {
         }
     }
 
-    /// Refresh (F5): the folder is read again, and what plugins say of it; a search shown is run again by the find part.
+    /// Refresh (Ctrl+R): the folder is read again, and what plugins say of it; a search shown is run again by the find part.
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
         plugins::refresh(cx);
         let refreshing = self.explorer.update(cx, Explorer::refresh);
@@ -697,8 +698,8 @@ impl Render for AddressBar {
                 .ghost()
                 .when(!seen.tab_state.loading, |b| b.icon(IconName::RotateCw))
                 .when(seen.tab_state.loading, |b| b.child(Spinner::new().xsmall()))
-                .accessibility_label(t!("Refresh (F5)"))
-                .tooltip(t!("Refresh (F5)"))
+                .accessibility_label(keyed("Refresh ({0})", &[&actions::Refresh]))
+                .tooltip(keyed("Refresh ({0})", &[&actions::Refresh]))
                 .on_click(cx.listener(|this, _, _, cx| this.refresh(cx)))
         });
 

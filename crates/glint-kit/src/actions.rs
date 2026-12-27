@@ -92,6 +92,11 @@ mod commands {
             CopyPath,
             NewFolder,
             PutInNewFolder,
+            // Extract the selected archives, zip the selection, and copy or move it into the other pane
+            ExtractArchives,
+            CompressToZip,
+            CopyToOtherPane,
+            MoveToOtherPane,
             ShowItemMenu,
             Properties,
             ChooseColumns,
@@ -229,16 +234,10 @@ pub static BINDINGS: &[Binding] = &[
         SearchHere,
         "Search this folder and its subfolders: names, and inside the files"
     ),
-    // Ctrl+E and F3 go to the search box too (File Explorer's keys), and Alt+D and F4 to the address bar. They are
-    // bound after the listed key, which the menus show.
+    // Ctrl+E goes to the search box too, and Alt+D to the address bar (File Explorer's keys; its F3 and F4 work on the
+    // files here). They are bound after the listed key, which the menus show.
     bind!(
         "ctrl-e",
-        "Workspace",
-        SearchHere,
-        "Search this folder and its subfolders: names, and inside the files"
-    ),
-    bind!(
-        "f3",
         "Workspace",
         SearchHere,
         "Search this folder and its subfolders: names, and inside the files"
@@ -252,7 +251,6 @@ pub static BINDINGS: &[Binding] = &[
     ),
     bind!("ctrl-l", "Workspace", FocusAddress, "Type a path"),
     bind!("alt-d", "Workspace", FocusAddress, "Type a path"),
-    bind!("f4", "Workspace", FocusAddress, "Type a path"),
     // Edge's key for Paste and go.
     bind!("ctrl-shift-l", "Workspace", GoToCopied, "Go to copied path"),
     bind!("alt-left", "Workspace", Back, "Back"),
@@ -279,7 +277,29 @@ pub static BINDINGS: &[Binding] = &[
         BatchRename,
         "Rename several, with find and replace"
     ),
+    // F3 to F8 work on the files as a two-pane file manager's keys do. All but New folder are the list's alone, so that
+    // none of them touches a file while the keyboard is in a box or in the sidebar.
+    bind!(
+        "f3",
+        "FileList",
+        ExtractArchives,
+        "Extract the selected archives, each into a folder named after it"
+    ),
+    bind!("f4", "FileList", CompressToZip, "Compress the selection to a zip file"),
+    bind!(
+        "f5",
+        "FileList",
+        CopyToOtherPane,
+        "Copy the selection to the other pane"
+    ),
+    bind!(
+        "f6",
+        "FileList",
+        MoveToOtherPane,
+        "Move the selection to the other pane"
+    ),
     bind!("delete", "FileList", Delete, "To the Recycle Bin (Shift: for good)"),
+    bind!("f8", "FileList", Delete, "To the Recycle Bin (Shift: for good)"),
     bind!("shift-delete", "FileList", DeletePermanently, "Delete for good"),
     bind!("ctrl-z", "FileList", Undo, "Undo"),
     bind!("ctrl-y", "FileList", Redo, "Redo"),
@@ -296,8 +316,14 @@ pub static BINDINGS: &[Binding] = &[
     bind!("ctrl-x", "FileList", Cut, "Cut"),
     bind!("ctrl-v", "FileList", Paste, "Paste"),
     bind!("ctrl-shift-c", "FileList", CopyPath, "Copy the path"),
+    bind!("f7", "Workspace", NewFolder, "New folder"),
     bind!("ctrl-shift-n", "Workspace", NewFolder, "New folder"),
-    bind!("f7", "FileList", PutInNewFolder, "Put the selection in a new folder"),
+    bind!(
+        "shift-f7",
+        "FileList",
+        PutInNewFolder,
+        "Put the selection in a new folder"
+    ),
     bind!(
         "shift-f10",
         "FileList",
@@ -427,8 +453,6 @@ pub static BINDINGS: &[Binding] = &[
     bind!("ctrl--", "Workspace", GridSmaller, "Grid: smaller tiles"),
     bind!("ctrl-shift--", "Workspace", GridSmaller, "Grid: smaller tiles"),
     bind!("ctrl-0", "Workspace", GridReset, "Grid: the usual size"),
-    bind!("f5", "Workspace", Refresh, "Refresh"),
-    // Ctrl+R refreshes too.
     bind!("ctrl-r", "Workspace", Refresh, "Refresh"),
     // Tabs and panes
     bind!("ctrl-t", "Workspace", NewTab, "New tab"),
@@ -460,7 +484,7 @@ pub static BINDINGS: &[Binding] = &[
         "Compare two selected files (or one in each pane)"
     ),
     bind!("ctrl-shift-m", "Workspace", ComparePanes, "Compare the panes"),
-    bind!("f6", "Workspace", OtherPane, "The other pane"),
+    bind!("ctrl-f6", "Workspace", OtherPane, "The other pane"),
     // Tab too, from the files. With one pane, and from anything else, it goes on to the next control as everywhere.
     bind!("tab", "FileList", OtherPaneFromFiles, "The other pane"),
     bind!("ctrl-shift-u", "Workspace", SwapPanes, "Swap the panes"),
@@ -690,10 +714,11 @@ mod tests {
         // Keys beyond what the shortcut sheet lists.
         let wanted = [
             ("ctrl-e", "Workspace", "glint::SearchHere"),
-            ("f3", "Workspace", "glint::SearchHere"),
             ("alt-d", "Workspace", "glint::FocusAddress"),
-            ("f4", "Workspace", "glint::FocusAddress"),
             ("ctrl-r", "Workspace", "glint::Refresh"),
+            ("ctrl-shift-n", "Workspace", "glint::NewFolder"),
+            ("shift-f7", "FileList", "glint::PutInNewFolder"),
+            ("ctrl-f6", "Workspace", "glint::OtherPane"),
             ("ctrl-shift-9", "Workspace", "glint::ColumnsView"),
             ("ctrl-shift-=", "Workspace", "glint::GridLarger"),
             ("ctrl-+", "Workspace", "glint::GridLarger"),
@@ -722,12 +747,36 @@ mod tests {
     }
 
     #[test]
+    fn f2_to_f8_work_on_the_files() {
+        let wanted = [
+            ("f2", "FileList", "glint::Rename"),
+            ("f3", "FileList", "glint::ExtractArchives"),
+            ("f4", "FileList", "glint::CompressToZip"),
+            ("f5", "FileList", "glint::CopyToOtherPane"),
+            ("f6", "FileList", "glint::MoveToOtherPane"),
+            ("f7", "Workspace", "glint::NewFolder"),
+            ("f8", "FileList", "glint::Delete"),
+        ];
+        for (keys, context, action) in wanted {
+            // In one context alone: nothing else answers the key where the list doesn't.
+            let bound: Vec<_> = BINDINGS
+                .iter()
+                .filter(|b| b.keys == keys)
+                .map(|b| (b.context, (b.action)().name().to_string()))
+                .collect();
+            assert_eq!(bound, [(context, action.to_string())], "{keys}");
+        }
+    }
+
+    #[test]
     fn the_listed_key_of_an_action_comes_before_its_other_keys() {
         // Menus and tooltips show the first key an action has.
         for (action, first) in [
             ("glint::SearchHere", "ctrl-f"),
             ("glint::FocusAddress", "ctrl-l"),
-            ("glint::Refresh", "f5"),
+            ("glint::Refresh", "ctrl-r"),
+            ("glint::NewFolder", "f7"),
+            ("glint::Delete", "delete"),
             ("glint::GridLarger", "ctrl-="),
             ("glint::GridSmaller", "ctrl--"),
             ("glint::ShowItemMenu", "shift-f10"),

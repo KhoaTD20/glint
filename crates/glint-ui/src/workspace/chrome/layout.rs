@@ -755,7 +755,8 @@ impl Workspace {
             .child(div().flex_1().min_h_0().child(places))
             // Glint's own window keeps Plugins, Themes and Settings.
             .when(self.dialog.is_none(), |rail| {
-                rail.children(foot_buttons(&self.sidebar, cx))
+                rail.child(self.meters.clone())
+                    .children(foot_buttons(&self.sidebar, cx))
             })
     }
 

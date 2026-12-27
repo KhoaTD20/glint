@@ -12,6 +12,7 @@ pub mod corner;
 pub mod kept;
 pub mod undo;
 
+use crate::components::command_bar::keyed;
 use crate::components::copy_queue::some_of;
 use crate::components::preview::quick_look;
 use crate::components::settings::{Backend as _, CoreBackend, Fut as SettingsFut, IndexInfo};
@@ -24,7 +25,7 @@ use crate::explorer::{
 use crate::kit::NotificationType;
 use crate::kit::prelude::*;
 use crate::platform::window_state::{self, ProgressState};
-use crate::{dialogs, i18n, t};
+use crate::{actions, dialogs, i18n, t};
 use glint_model::format::{format_count, plural, plural_sentence};
 use glint_model::num::usize_from_u64;
 use glint_model::paths::{base_name, into_text};
@@ -120,6 +121,7 @@ fn other_pane(why: OtherPane) -> SharedString {
         OtherPane::Closed => {
             t!("Windows keeps the other pane's folder closed: open another one there to copy into")
         }
+        OtherPane::OnlyOne => keyed("Show two panes first ({0})", &[&actions::DualPane]),
         OtherPane::NoFolder => t!("Open a folder in the other pane first"),
         // For translators: after "Copy to “{folder}” in the other pane", for an item that is in that folder already.
         OtherPane::Same => t!("Already in the other pane's folder: open another one there first"),
@@ -652,6 +654,8 @@ pub fn update_instant_search(window: &mut Window, cx: &mut App) {
 struct ArchiveToast;
 /// "Ready to drag" (id "drag-ready").
 struct DragReadyToast;
+/// F3 with no archive selected: pressed again, it is said once.
+struct NoArchiveToast;
 /// What archive work skipped (one at a time: a newer one replaces it).
 struct SkippedToast;
 
@@ -803,6 +807,12 @@ pub fn archive(notice: &ArchiveNotice, window: &mut Window, cx: &mut App) {
             window.push_notification(Notification::success(added(what, archive)), cx);
         }
         ArchiveNotice::Extracted { archive, folder, file } => extracted(archive, folder, *file, window, cx),
+        ArchiveNotice::NoArchive => window.push_notification(
+            Notification::info(t!("A zip, 7z, rar or tar file, for example."))
+                .title(t!("Select an archive to extract"))
+                .id::<NoArchiveToast>(),
+            cx,
+        ),
         ArchiveNotice::ReadyToDrag => window.push_notification(
             Notification::info(t!("They took a moment to extract: drag them again."))
                 .title(t!("Ready to drag"))
