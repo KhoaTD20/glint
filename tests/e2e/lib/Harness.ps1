@@ -567,7 +567,12 @@ function Save-FailureCaptures {
     }
     try {
         $main = Get-MainWindow
-        if ($main) { Set-Content -LiteralPath (Join-Path $script:E2E.Results "$Check-fail-tree.txt") -Value (Format-Tree $main) -Encoding UTF8 }
+        if ($main) {
+            $tree = Format-Tree $main
+            Set-Content -LiteralPath (Join-Path $script:E2E.Results "$Check-fail-tree.txt") -Value $tree -Encoding UTF8
+            # On GitHub's PCs the log is what is at hand first.
+            if ($env:GITHUB_ACTIONS) { Write-Host "::group::What the window shows"; $tree | ForEach-Object { Write-Host $_ }; Write-Host '::endgroup::' }
+        }
     }
     catch { }
 }

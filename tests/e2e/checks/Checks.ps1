@@ -467,7 +467,11 @@ Add-Check 'dual-pane-compare' 'Ctrl+Shift+D shows two panes, Ctrl+F6 switches, C
 Add-Check 'file-keys' 'F4 zips the selection, F3 extracts it into a folder named after the archive, F7 makes a folder, F5 copies to the other pane and F6 moves there' {
     Select-Row 'alpha.txt'
     Send-Key 'f4'
-    Assert-Eventually { Test-RowsShown @('alpha.zip') } 'F4 makes alpha.zip beside the file' 15
+    Assert-Eventually { Test-Path -LiteralPath (Get-ArenaPath 'alpha.zip') } 'F4 makes alpha.zip beside the file' 15
+    Assert-Eventually { Get-RenameBox } 'ready to rename'
+    Complete-Rename
+    Assert-Eventually { -not (Get-RenameBox) } 'the box closes'
+    Assert-Eventually { Test-RowsShown @('alpha.zip') } 'and the archive keeps its name'
     Select-Row 'alpha.zip'
     Send-Key 'f3'
     Assert-Eventually { Test-Path -LiteralPath (Get-ArenaPath 'alpha\alpha.txt') } 'F3 extracts it into the folder alpha' 15

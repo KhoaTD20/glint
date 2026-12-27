@@ -99,6 +99,7 @@ jobs:
       - name: Try it
         shell: pwsh
         run: |
+          $env:TEMP = $env:TMP = "$env:LOCALAPPDATA\Temp"
           powershell -STA -NoProfile -ExecutionPolicy Bypass -File tests\e2e\setup.ps1 -Setup setup\Glint-setup.exe -Out trial
           $code = $LASTEXITCODE
           $said = if (Test-Path trial\results.txt) { (Get-Content trial\results.txt -Encoding utf8) -join '%0A' } else { "it ended early, with code $code" }
@@ -147,6 +148,8 @@ jobs:
       - name: Drive it
         shell: pwsh
         run: |
+          # Without the short name (RUNNER~1) that the folder comes with here.
+          $env:TEMP = $env:TMP = "$env:LOCALAPPDATA\Temp"
           powershell -STA -NoProfile -ExecutionPolicy Bypass -File tests\e2e\run.ps1 -Keep *>&1 | Tee-Object -FilePath run.txt
           $code = $LASTEXITCODE
           $lines = @(Get-Content run.txt)

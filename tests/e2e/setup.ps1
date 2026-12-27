@@ -80,31 +80,34 @@ function Save-Picture {
 # Has Windows open `$Target` as a double-click does, and waits for Glint to have it in a tab called `$Tab`.
 function Assert-OpensInGlint {
     param([string]$Target, [string]$Tab)
-    $before = (Get-ExplorerWindows).Count
+    $before = @(Get-ExplorerWindows).Count
     $start = New-Object System.Diagnostics.ProcessStartInfo $Target
     $start.UseShellExecute = $true
     [void][System.Diagnostics.Process]::Start($start)
     Assert-Eventually { (Get-TabTitle) -like $Tab } "$Target opens in Glint, in a tab called $Tab" 20
-    Assert-Equal (Get-ExplorerWindows).Count $before 'and File Explorer opens no window'
+    Assert-Equal @(Get-ExplorerWindows).Count $before 'and File Explorer opens no window'
 }
 
-function Get-Switch {
-    foreach ($type in 'Button', 'CheckBox') {
-        $found = Find-El -Type $type -Name 'Use Glint as the main file explorer*' -Like
-        if ($found) { return $found }
-    }
-    return $null
-}
+function Get-Switch { return (Find-El -Type Button -Name 'Use Glint as the main file explorer') }
 
 # Presses the one switch in Settings, under Windows, which leaves Settings closed.
 function Switch-MainExplorer {
     Send-Key 'ctrl+,'
     Assert-Eventually { Get-SettingsDialog } 'Ctrl+, opens Settings' 10
-    foreach ($type in 'TabItem', 'ListItem', 'Button') {
-        $page = Find-El -Type $type -Name 'Windows' -Root (Get-SettingsDialog)
-        if ($page) { break }
-    }
+    $sections = Find-El -Type Tab -Name 'Settings sections'
+    $page = Find-El -Type TabItem -Name 'Windows' -Root $sections
     Assert-True $page 'Settings has a page called Windows'
+    # On a small screen the page's name can be below the edge of the list, where a click doesn't reach it.
+    $r = Get-Rect $page
+    $all = Get-Rect $sections
+    $wheel = 0
+    while ($r.B -gt $all.B -and $wheel -lt 20) {
+        [GlintE2E.Win]::Wheel(($all.L + 40), ($all.T + 60), -1)
+        Start-Sleep -Milliseconds 150
+        $page = Find-El -Type TabItem -Name 'Windows' -Root $sections
+        $r = Get-Rect $page
+        $wheel++
+    }
     Invoke-Click $page
     Assert-Eventually { Get-Switch } 'the page has the switch' 10
     Start-Sleep -Milliseconds 600
@@ -144,7 +147,7 @@ Add-Check 'this-pc' 'Windows opens This PC in Glint' { Assert-OpensInGlint "::$t
 Add-Check 'recycle-bin' 'Windows opens the Recycle Bin in Glint' { Assert-OpensInGlint "::$recycleBin" 'Recycle Bin' }
 
 Add-Check 'win-e' 'Win+E brings Glint, not File Explorer' {
-    $before = (Get-ExplorerWindows).Count
+    $before = @(Get-ExplorerWindows).Count
     $main = Get-MainWindow
     # Out of the way first: another window is in front.
     $other = Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/k title other' -PassThru
@@ -152,7 +155,7 @@ Add-Check 'win-e' 'Win+E brings Glint, not File Explorer' {
         Assert-Eventually { [GlintE2E.Win]::Foreground() -ne $main.Handle } 'another window is in front' 10
         [GlintE2E.Win]::Chord([uint16[]]@(0x5B, 0x45))
         Assert-Eventually { (Find-Glint) -and (@(Get-AppWindows | Where-Object { $_.Handle -eq [GlintE2E.Win]::Foreground() }).Count -gt 0) } 'Glint comes to the front' 15
-        Assert-Equal (Get-ExplorerWindows).Count $before 'and File Explorer opens no window'
+        Assert-Equal @(Get-ExplorerWindows).Count $before 'and File Explorer opens no window'
     }
     finally { if (-not $other.HasExited) { $other.Kill() } }
 }
