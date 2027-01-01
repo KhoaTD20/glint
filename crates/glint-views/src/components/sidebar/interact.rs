@@ -50,6 +50,7 @@ enum SidebarChoice {
     MovePreview,
     /// Pins what is pinned in File Explorer.
     ExplorersPins,
+    LinkOneDrive,
     AddConnection,
     /// Takes a saved search out of the sidebar.
     RemoveSearch(SavedSearch),
@@ -417,6 +418,7 @@ impl Sidebar {
         rows.extend([
             Node::Separator,
             Self::explorers_pins_row(),
+            Entry::pick(t!("Link OneDrive"), IconName::Cloud, SidebarChoice::LinkOneDrive).node(),
             Entry::pick(t!("Add a connection"), IconName::Plus, SidebarChoice::AddConnection).node(),
         ]);
         self.show_own_menu(rows, t!("Places"), at, window, cx);
@@ -459,6 +461,7 @@ impl Sidebar {
                 Some(SidebarChoice::Edit) => this.edit(window, cx),
                 Some(SidebarChoice::MovePreview) => window.dispatch_action(actions::MovePreview.boxed_clone(), cx),
                 Some(SidebarChoice::ExplorersPins) => this.add_explorers_pins(window, cx),
+                Some(SidebarChoice::LinkOneDrive) => this.link_one_drive(window, cx),
                 Some(SidebarChoice::AddConnection) => cx.emit(SidebarEvent::AddConnection),
                 Some(SidebarChoice::RemoveSearch(search)) => Self::forget_search(search, window, cx),
                 None => {}

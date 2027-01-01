@@ -11,7 +11,7 @@ use codec::Codec;
 use glint_index::proto::NO_PARENT;
 use glint_model::cut::Cut;
 use read::ItemIndex;
-use staging::{extract_beside, stage};
+use staging::{ExtractTo, extract_beside, stage};
 use std::fmt::Write as _;
 use std::fs;
 use std::io::Write;
@@ -793,29 +793,143 @@ fn opens_single_compressed_files_as_a_folder_of_one() {
     );
 }
 
+/// Extracts the archive at `path` next to it.
+///
+/// # Errors
+///
+/// As [`archive_extract_beside`]'s.
+fn extract_to(path: &Path, to: ExtractTo) -> Result<Staged, Error> {
+    let extracting = archive_extract_beside(text(path), to, text(path), Channel::new(|_| Ok(())));
+    crate::host::async_runtime::block_on(extracting)
+}
+
+/// What is in `dir`, by name.
+fn names_in(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
 #[test]
-fn extracts_here_next_to_the_archive() {
+fn extract_here_puts_what_is_in_the_archive_next_to_it_and_writes_over_nothing() {
+    let dir = scratch("tops");
+    let zip = dir.join("pack.zip");
+    let held: &[(&str, &[u8])] = &[("a.txt", b"new"), ("docs/b.txt", b"b"), ("empty/", b"")];
+    write_zip(&zip, held, zip::CompressionMethod::Deflated);
+    fs::write(dir.join("a.txt"), b"mine").unwrap();
+    fs::create_dir(dir.join("docs")).unwrap();
+    fs::write(dir.join("docs").join("b.txt"), b"mine").unwrap();
+
+    let made = extract_to(&zip, ExtractTo::Here).unwrap();
+    assert_eq!(Path::new(&made.folder), &*dir);
+    let mut paths: Vec<PathBuf> = made.paths.iter().map(PathBuf::from).collect();
+    paths.sort();
+    assert_eq!(paths, ["a (2).txt", "docs (2)", "empty"].map(|name| dir.join(name)));
+    assert_eq!(
+        names_in(&dir),
+        ["a (2).txt", "a.txt", "docs", "docs (2)", "empty", "pack.zip"]
+    );
+    assert_eq!(fs::read(dir.join("a (2).txt")).unwrap(), b"new");
+    assert_eq!(fs::read(dir.join("docs (2)").join("b.txt")).unwrap(), b"b");
+    for mine in ["a.txt", "docs/b.txt"] {
+        assert_eq!(fs::read(dir.join(mine)).unwrap(), b"mine", "{mine}");
+    }
+
+    // A folder in it with the archive's name is a folder like any.
+    let one = dir.join("one.zip");
+    write_zip(&one, &[("one/c.txt", b"c")], zip::CompressionMethod::Deflated);
+    let made = extract_to(&one, ExtractTo::Here).unwrap();
+    assert_eq!(made.paths, [text(&dir.join("one"))]);
+    assert_eq!(fs::read(dir.join("one").join("c.txt")).unwrap(), b"c");
+}
+
+#[test]
+fn extract_here_that_is_stopped_or_finds_nothing_leaves_nothing() {
+    let dir = scratch("tops-stopped");
+    let zip = dir.join("pack.zip");
+    write_zip(
+        &zip,
+        &[("a.txt", b"a"), ("docs/b.txt", b"b")],
+        zip::CompressionMethod::Deflated,
+    );
+    let stopped = extract_beside(
+        &text(&zip),
+        ExtractTo::Here,
+        &AtomicBool::new(true),
+        &Channel::new(|_| Ok(())),
+    );
+    assert!(
+        matches!(stopped, Err(Error::Failure(Failure::Cancelled))),
+        "{stopped:?}"
+    );
+    // Stopped once its places are taken: by what is told of the progress.
+    let cancel = Arc::new(AtomicBool::new(false));
+    let stop = cancel.clone();
+    let tells = Channel::new(move |_| {
+        stop.store(true, Ordering::SeqCst);
+        Ok(())
+    });
+    let stopped = extract_beside(&text(&zip), ExtractTo::Here, &cancel, &tells);
+    assert!(
+        matches!(stopped, Err(Error::Failure(Failure::Cancelled))),
+        "{stopped:?}"
+    );
+    assert_eq!(names_in(&dir), ["pack.zip"]);
+
+    let empty = dir.join("nothing.zip");
+    write_zip(&empty, &[], zip::CompressionMethod::Deflated);
+    for to in [ExtractTo::Here, ExtractTo::Folder] {
+        assert!(extract_to(&empty, to).is_err(), "{to:?}");
+    }
+    assert_eq!(names_in(&dir), ["nothing.zip", "pack.zip"]);
+}
+
+/// The place that was kept for a file goes when the file can't be extracted, and the others stay.
+#[test]
+fn extract_here_leaves_out_a_file_that_is_damaged() {
+    let dir = scratch("tops-damaged");
+    let zip = dir.join("pack.zip");
+    let (good, bad) = (b"a good file".as_slice(), b"a file that is damaged".as_slice());
+    write_zip(
+        &zip,
+        &[("good.txt", good), ("bad.txt", bad)],
+        zip::CompressionMethod::Stored,
+    );
+    let mut bytes = fs::read(&zip).unwrap();
+    let at = bytes.windows(bad.len()).position(|part| part == bad).unwrap();
+    bytes[at] ^= 0xFF;
+    fs::write(&zip, bytes).unwrap();
+    let made = extract_to(&zip, ExtractTo::Here).unwrap();
+    assert_eq!(made.paths, [text(&dir.join("good.txt"))]);
+    assert_eq!(made.skipped.len(), 1);
+    assert_eq!(names_in(&dir), ["good.txt", "pack.zip"]);
+}
+
+#[test]
+fn a_single_compressed_file_comes_out_next_to_it_or_in_a_folder_of_its_own() {
     let dir = scratch("here");
-    let here = |path: &Path| {
-        crate::host::async_runtime::block_on(archive_extract_here(
-            text(path),
-            "here".into(),
-            Channel::new(|_| Ok(())),
-        ))
-    };
-    // A single compressed file comes out as the file, next to it, numbered when its name is taken.
+    let here = |path: &Path| extract_to(path, ExtractTo::Here);
+    // Numbered when its name is taken.
     let gz = dir.join("notes.txt.gz");
     fs::write(&gz, compressed(b"some notes", Codec::Gz)).unwrap();
     let first = here(&gz).unwrap();
-    assert_eq!(
-        (Path::new(&first.folder), fs::read(&first.folder).unwrap()),
-        (dir.join("notes.txt").as_path(), b"some notes".to_vec())
-    );
-    assert_eq!(Path::new(&here(&gz).unwrap().folder), dir.join("notes (2).txt"));
+    assert_eq!(first.paths, [text(&dir.join("notes.txt"))]);
+    assert_eq!(fs::read(dir.join("notes.txt")).unwrap(), b"some notes");
+    assert_eq!(here(&gz).unwrap().paths, [text(&dir.join("notes (2).txt"))]);
+    let log = dir.join("app.log.gz");
+    fs::write(&log, compressed(b"a line", Codec::Gz)).unwrap();
+    let folder = extract_to(&log, ExtractTo::Folder).unwrap();
+    assert_eq!(Path::new(&folder.folder), dir.join("app.log"));
+    assert_eq!(fs::read(dir.join("app.log").join("app.log")).unwrap(), b"a line");
     // A compressed tar goes into a folder named without its ".tar".
     let tgz = dir.join("photos.tar.gz");
     fs::write(&tgz, compressed(&write_tar(&[("a/b.txt", b"bee")]), Codec::Gz)).unwrap();
-    assert_eq!(Path::new(&here(&tgz).unwrap().folder), dir.join("photos"));
+    let photos = extract_to(&tgz, ExtractTo::Folder).unwrap();
+    assert_eq!(Path::new(&photos.folder), dir.join("photos"));
+    assert_eq!(photos.paths, [photos.folder]);
     assert_eq!(fs::read(dir.join("photos").join("a").join("b.txt")).unwrap(), b"bee");
     // Damaged past its index (which says how big it is): the extraction fails, and leaves nothing.
     let mut seed = 7u32;
@@ -847,10 +961,7 @@ fn extracts_here_next_to_the_archive() {
 #[test]
 fn an_archive_of_one_folder_with_its_name_comes_out_as_that_folder() {
     let dir = scratch("one-folder");
-    let here = |path: &Path| {
-        let extracting = archive_extract_here(text(path), "one".into(), Channel::new(|_| Ok(())));
-        crate::host::async_runtime::block_on(extracting).map(|made| PathBuf::from(made.folder))
-    };
+    let here = |path: &Path| extract_to(path, ExtractTo::Folder).map(|made| PathBuf::from(made.folder));
     let zip = |name: &str, files: &[(&str, &[u8])]| {
         let path = dir.join(name);
         write_zip(&path, files, zip::CompressionMethod::Deflated);
@@ -904,7 +1015,13 @@ fn files_extracted_from_a_downloaded_archive_are_marked_as_it_is_and_keep_their_
     entries.push(("nothing/", b""));
     write_zip(&zip, &entries, zip::CompressionMethod::Deflated);
     let here = || {
-        let extracted = extract_beside(&text(&zip), &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+        let extracted = extract_beside(
+            &text(&zip),
+            ExtractTo::Folder,
+            &AtomicBool::new(false),
+            &Channel::new(|_| Ok(())),
+        )
+        .unwrap();
         assert_eq!(extracted.skipped, []);
         PathBuf::from(extracted.folder)
     };
@@ -1735,7 +1852,7 @@ fn a_failure_keeps_the_io_error_it_came_from() {
 
 /// Glint's words for what went wrong in an archive are in the interface's language, a sentence at a time. Another
 /// reader's or Windows' words go in as they were given.
-/// Bug: Extract here kept a gigabyte free on a stick too, and refused a small zip there with "it needs 3 MB, and 800 MB is
+/// Bug: an extraction next to the archive kept a gigabyte free on a stick too, and refused a small zip there with "it needs 3 MB, and 800 MB is
 /// free".
 #[test]
 fn an_extraction_that_has_no_room_says_what_it_would_need() {

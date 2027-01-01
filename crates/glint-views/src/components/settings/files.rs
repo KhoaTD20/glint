@@ -192,6 +192,7 @@ impl SettingsView {
         let rows = vec![
             Self::edit_sidebar(t),
             Self::explorers_pins(t),
+            Self::one_drive(t),
             Self::flag(
                 "sidebar-opens-on-hover",
                 t!("Expand the sidebar on hover"),
@@ -274,7 +275,7 @@ impl SettingsView {
                 "sidebar-clouds",
                 t!("Cloud drives in the sidebar"),
                 Some(t!(
-                    "The folders of iCloud Drive, Google Drive and others on this PC, under This PC. A mirrored Google Drive is found only in your user folder"
+                    "The folders of OneDrive, Google Drive, iCloud Drive and others on this PC, under This PC. A mirrored Google Drive is found only in your user folder"
                 )),
                 s.clouds.in_sidebar,
                 |s, v| s.clouds.in_sidebar = v,
@@ -310,6 +311,22 @@ impl SettingsView {
             t!("Folders pinned in File Explorer"),
             Some(t!("Pins them in the sidebar as well, after your own")),
             vec![add.into_any_element()],
+            t,
+        )
+    }
+
+    /// The way to OneDrive's folder, or to its sign-in, which the sidebar knows.
+    fn one_drive(t: &theme::Tokens) -> AnyElement {
+        let link =
+            widgets::button("link-onedrive", t!("Link OneDrive"), Some(IconName::Cloud)).on_click(|_, window, cx| {
+                crate::dialogs::hand_over(Box::new(actions::LinkOneDrive), window, cx);
+            });
+        setting_row(
+            t!("OneDrive"),
+            Some(t!(
+                "Opens your OneDrive folder, which is in the sidebar too. If you haven't signed in yet, Microsoft's OneDrive asks for your account: Glint never sees the password"
+            )),
+            vec![link.into_any_element()],
             t,
         )
     }

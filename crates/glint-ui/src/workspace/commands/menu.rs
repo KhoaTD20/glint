@@ -156,7 +156,7 @@ impl Workspace {
             MenuEvent::ImportMarks { source } => dialogs::marks_import::open(window, cx, source.clone()),
             MenuEvent::ExportMarks { folder } => dialogs::marks_export::open(window, cx, folder.clone()),
             // Archives and disk images.
-            MenuEvent::ExtractHere { path } => Self::explorer(cx, |e, cx| e.extract_here(path, cx).detach()),
+            MenuEvent::Extract { path, to } => Self::explorer(cx, |e, cx| e.extract(path, *to, cx).detach()),
             MenuEvent::Mount { path } => Self::explorer(cx, |e, cx| e.mount_image(path, None, cx).detach()),
             MenuEvent::Compress { paths, format } => Self::compress(paths.clone(), *format, cx),
             MenuEvent::CompressWithPassword { paths } => Self::compress_with_password(paths.clone(), window, cx),

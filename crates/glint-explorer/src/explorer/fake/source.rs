@@ -12,7 +12,7 @@ use super::{
     empty_folder, failure, held_and_stopped, key,
 };
 use crate::explorer::actions_types::{Measured, PinState, QuarterTurn};
-use crate::explorer::archive_types::{OpenHow, ProgressSink, Promise, Skipped, StagePurpose, Staged};
+use crate::explorer::archive_types::{ExtractTo, OpenHow, ProgressSink, Promise, Skipped, StagePurpose, Staged};
 use crate::explorer::errors::{
     AccessError, ArchiveError, ClipboardError, CreateError, EjectError, FileOpError, FindError, InsideError,
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
@@ -548,7 +548,13 @@ impl Source for FakeDisk {
         })
     }
 
-    fn extract_here(&self, path: &Path, lane: &str, progress: ProgressSink) -> Fut<Result<Staged, ArchiveError>> {
+    fn extract(
+        &self,
+        path: &Path,
+        to: ExtractTo,
+        lane: &str,
+        progress: ProgressSink,
+    ) -> Fut<Result<Staged, ArchiveError>> {
         let state = self.state.clone();
         let (archive, lane) = (path.to_path_buf(), lane.to_string());
         Box::pin(async move {
@@ -557,26 +563,23 @@ impl Source for FakeDisk {
             let mut state = state.borrow_mut();
             // Core's staging names everything by text, and so does the fake's.
             let path = into_text(archive.as_path());
-            state.arch.extractions.push((archive, lane));
+            state.arch.extractions.push((archive, to, lane));
             if entry_of(&state, &path).is_none() {
                 return Err(archive_failure(format!("Can't find “{path}”")));
             }
             let parent = parent_path(&path);
-            if let Some(inner) = state.arch.single.get(&key(&path)).cloned() {
-                let file =
-                    into_text(make_numbered(&mut state, &parent, &inner, NewItem::File).map_err(archive_failure)?);
-                return Ok(Staged {
-                    folder: file.clone(),
-                    paths: vec![file],
-                    skipped: Vec::new(),
-                    bytes: 1,
-                });
-            }
             let name = path.rsplit('\\').next().unwrap_or(&path);
             let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem).to_string();
-            let folder =
-                into_text(make_numbered(&mut state, &parent, &stem, NewItem::Folder).map_err(archive_failure)?);
-            let files = contents_of(&state.arch, &path);
+            let folder = match to {
+                ExtractTo::Here => parent,
+                ExtractTo::Folder => {
+                    into_text(make_numbered(&mut state, &parent, &stem, NewItem::Folder).map_err(archive_failure)?)
+                }
+            };
+            let files = match state.arch.single.get(&key(&path)) {
+                Some(inner) => vec![(inner.clone(), 1)],
+                None => contents_of(&state.arch, &path),
+            };
             let mut made = Vec::new();
             for (name, size) in files {
                 let made_path = make_numbered(&mut state, &folder, &name, NewItem::File).map_err(archive_failure)?;
@@ -590,8 +593,12 @@ impl Source for FakeDisk {
                 made.push(into_text(made_path));
             }
             Ok(Staged {
+                paths: if to == ExtractTo::Folder {
+                    vec![folder.clone()]
+                } else {
+                    made
+                },
                 folder,
-                paths: made,
                 skipped: Vec::new(),
                 bytes: 1,
             })

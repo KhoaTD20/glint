@@ -38,7 +38,7 @@ pub enum UndoWhat {
     NewFile(String),
     /// The link, shortcut or clone of this name that Paste as link or a link drop made.
     Link(String),
-    /// What Extract here took out of the archive of this name.
+    /// What Extract Here or Extract Folder took out of the archive of this name.
     Extract(String),
     /// The archive of this name that Compress made.
     Compress(String),

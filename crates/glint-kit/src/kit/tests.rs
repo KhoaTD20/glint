@@ -226,6 +226,7 @@ const ICONS_THE_SKELETON_DRAWS: &[IconName] = &[
     IconName::FlipHorizontal2,
     IconName::Flower2,
     IconName::Folder,
+    IconName::FolderArchive,
     IconName::FolderCog,
     IconName::FolderInput,
     IconName::FolderLock,

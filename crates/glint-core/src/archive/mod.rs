@@ -42,8 +42,8 @@ mod sizes;
 pub use sizes::{Sizes, Usage, folder_sizes, usage};
 mod staging;
 pub use staging::{
-    Skipped, StagePurpose, Staged, archive_add, archive_compress, archive_extract_here, archive_stage, archive_unstage,
-    cancel_archive_stage,
+    ExtractTo, Skipped, StagePurpose, Staged, archive_add, archive_compress, archive_extract_beside, archive_stage,
+    archive_unstage, cancel_archive_stage,
 };
 mod stream;
 mod tar;

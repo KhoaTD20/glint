@@ -89,7 +89,7 @@ pub fn sums(path: &Path, want: SumsWant, most: u64, stop: &AtomicBool) -> Option
 }
 
 /// The folder an archive at `path` was extracted to: the one beside it that has its name (`foo.zip` and `foo`; for
-/// `foo.tar.gz` too, `foo`), as Extract here makes it. `Some(None)` when there is no such folder; `None` for a
+/// `foo.tar.gz` too, `foo`), as Extract Folder makes it. `Some(None)` when there is no such folder; `None` for a
 /// path with no name or no folder to look in.
 #[must_use]
 pub fn extracted(path: &Path) -> Option<Option<String>> {
@@ -694,7 +694,7 @@ startxref
     }
 
     #[test]
-    fn a_tar_archive_is_named_without_its_tar_as_extract_here_names_it() {
+    fn a_tar_archive_is_named_without_its_tar_as_extract_folder_names_it() {
         let dir = Scratch::new();
         let tgz = dir.write("src.tar.gz", b"x");
         let bare = dir.write(".tar", b"x");

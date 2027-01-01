@@ -191,7 +191,7 @@ Add-Check 'rename-enter' 'Enter in the rename box commits the name and does noth
 
 # ------------------------------------------------------------------------------------------------ the aware menu
 
-Add-Check 'smart-menu' "an archive's menu starts with its head, then Open with Extract here right under it; typing finds a row and Enter runs it" {
+Add-Check 'smart-menu' "an archive's menu starts with its head, then Open with Extract Here and Extract Folder right under it; typing finds a row and Enter runs it" {
     # The arena has no archive: one is made here, and the list shows it by itself (the folder is watched). The next
     # check's reset takes it away again.
     $zip = Get-ArenaPath 'pack.zip'
@@ -205,11 +205,12 @@ Add-Check 'smart-menu' "an archive's menu starts with its head, then Open with E
     $menu = Get-OpenMenu -Name 'Item menu'
     Assert-True (Find-El -Type Group -Name 'pack.zip' -Root $menu) 'the menu starts with a head named after the item'
     $items = @(Get-Names (Find-Els -Type MenuItem -Root $menu))
-    # Since 0.16 the menus lead with what is done most: Open, then the archive's own Extract here
+    # Since 0.16 the menus lead with what is done most: Open, then the archive's own Extract Here
     # (after "Open extracted folder" when it was extracted before), and Suggested never repeats a row above.
-    $extract = [array]::IndexOf($items, 'Extract here')
+    $extract = [array]::IndexOf($items, 'Extract Here')
     $open = [array]::IndexOf($items, 'Open')
-    Assert-True ($open -ge 0 -and $extract -gt $open -and $extract -le $open + 2) "Extract here comes right under Open (items: $($items -join ', '))"
+    Assert-True ($open -ge 0 -and $extract -gt $open -and $extract -le $open + 2) "Extract Here comes right under Open (items: $($items -join ', '))"
+    Assert-Equal $items[$extract + 1] 'Extract Folder' 'and Extract Folder under that'
 
     # Typing in an open menu finds a row anywhere in it; Enter runs the first one found.
     Send-Text 'ren'
@@ -493,7 +494,7 @@ Add-Check 'pane-columns' 'a column''s edge dragged in one of two panes takes the
     Assert-Eventually { @(Get-FileLists).Count -eq 1 } 'Ctrl+Shift+D closes the second pane'
 }
 
-Add-Check 'file-keys' 'F4 zips the selection, F3 extracts it into a folder named after the archive, F7 makes a folder, F5 copies to the other pane and F6 moves there' {
+Add-Check 'file-keys' 'F4 zips the selection, F3 extracts it next to the archive and Shift+F3 into a folder named after it, F7 makes a folder, F5 copies to the other pane and F6 moves there' {
     Select-Row 'alpha.txt'
     Send-Key 'f4'
     Assert-Eventually { Test-Path -LiteralPath (Get-ArenaPath 'alpha.zip') } 'F4 makes alpha.zip beside the file' 15
@@ -503,7 +504,12 @@ Add-Check 'file-keys' 'F4 zips the selection, F3 extracts it into a folder named
     Assert-Eventually { Test-RowsShown @('alpha.zip') } 'and the archive keeps its name'
     Select-Row 'alpha.zip'
     Send-Key 'f3'
-    Assert-Eventually { Test-Path -LiteralPath (Get-ArenaPath 'alpha\alpha.txt') } 'F3 extracts it into the folder alpha' 15
+    Assert-Eventually { Test-Path -LiteralPath (Get-ArenaPath 'alpha (2).txt') } 'F3 puts what is in it next to it, numbered as alpha.txt is there' 15
+    Assert-Eventually { Test-SelectedIs 'alpha (2).txt' } 'selected in the list'
+    Assert-True (-not (Test-Path -LiteralPath (Get-ArenaPath 'alpha'))) 'and makes no folder'
+    Select-Row 'alpha.zip'
+    Send-Key 'shift+f3'
+    Assert-Eventually { Test-Path -LiteralPath (Get-ArenaPath 'alpha\alpha.txt') } 'Shift+F3 extracts it into the folder alpha' 15
     Assert-Eventually { Test-RowsShown @('alpha') } 'which the list shows'
 
     Send-Key 'f7'

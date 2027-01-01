@@ -22,7 +22,7 @@ pub fn is_browsed_ext(ext: &str) -> bool {
         || IMAGES_BROWSED.iter().any(|known| known.eq_ignore_ascii_case(ext))
 }
 
-/// Formats that hold one compressed file (shown as a folder of one): Extract here writes the file itself
+/// Formats that hold one compressed file (shown as a folder of one): Extract Here writes the file itself
 /// next to them.
 pub const SINGLE_FILE: [&str; 5] = ["gz", "xz", "bz2", "zst", "lz4"];
 

@@ -23,9 +23,13 @@ pub fn set(part: &SidebarPart, hide: bool, cx: &mut App) {
 
 /// Shows `section` again if it is hidden: something was just added to it, to be seen there.
 pub fn show_section(section: SidebarSection, cx: &mut App) {
-    let part = SidebarPart::Section(section);
+    show(&SidebarPart::Section(section), cx);
+}
+
+/// Shows `part` again if it is hidden.
+pub(super) fn show(part: &SidebarPart, cx: &mut App) {
     if part.is_hidden(&state::settings(cx).sidebar_hidden) {
-        set(&part, false, cx);
+        set(part, false, cx);
     }
 }
 

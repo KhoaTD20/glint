@@ -215,6 +215,11 @@ impl Workspace {
                     this.sidebar
                         .update(cx, |sidebar, cx| sidebar.add_explorers_pins(window, cx));
                 }))
+                .on_action(cx.listener(|this, _: &actions::LinkOneDrive, window, cx| {
+                    this.close_gallery(window, cx);
+                    this.sidebar
+                        .update(cx, |sidebar, cx| sidebar.link_one_drive(window, cx));
+                }))
                 .child(view)
                 .into_any_element(),
         )

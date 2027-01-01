@@ -11,7 +11,7 @@ use crate::components::menus::kinds::{can_rotate, on_a_drive, shared_by};
 use crate::components::menus::{MenuEvent, reselect_label};
 use crate::components::plugin_pages::ways;
 use crate::components::style::is_studio_in;
-use crate::explorer::{QuarterTurn, is_disk_image};
+use crate::explorer::{ExtractTo, QuarterTurn, is_disk_image};
 use crate::kit::prelude::*;
 use crate::{i18n, notices, t};
 use glint_model::aware::Algo;
@@ -568,8 +568,13 @@ pub(super) fn file_commands(
                     t!("Extract all: everything into a folder next to the archive")
                 },
                 I::ArchiveRestore,
-                MenuEvent::ExtractHere {
+                MenuEvent::Extract {
                     path: top.outer.clone(),
+                    to: if top.single_file {
+                        ExtractTo::Here
+                    } else {
+                        ExtractTo::Folder
+                    },
                 },
             ),
         );
@@ -1068,6 +1073,12 @@ pub(super) fn app_commands(inputs: &Inputs, push: &mut impl FnMut(bool, Command)
         true,
         Command::action("explorers-pins", t!("Add File Explorer's pins"), I::Pin, || {
             Box::new(actions::AddExplorersPins)
+        }),
+    );
+    push(
+        true,
+        Command::action("link-onedrive", t!("Link OneDrive"), I::Cloud, || {
+            Box::new(actions::LinkOneDrive)
         }),
     );
     push(

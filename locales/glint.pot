@@ -2493,7 +2493,12 @@ msgid "Rename several, with find and replace"
 msgstr ""
 
 #: crates/glint-kit/src/actions.rs
-msgid "Extract the selected archives, each into a folder named after it"
+msgid "Extract Here: what is in the selected archives, next to them"
+msgstr ""
+
+#: crates/glint-kit/src/actions.rs
+msgid ""
+"Extract Folder: the selected archives, each into a folder named after it"
 msgstr ""
 
 #: crates/glint-kit/src/actions.rs
@@ -8767,11 +8772,6 @@ msgid "Open as archive"
 msgstr ""
 
 #: crates/glint-views/src/components/menus/item/more.rs
-#: crates/glint-views/src/components/menus/item/rows.rs
-msgid "Extract here"
-msgstr ""
-
-#: crates/glint-views/src/components/menus/item/more.rs
 #: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Copy picture"
 msgstr ""
@@ -9082,6 +9082,14 @@ msgstr ""
 msgid "Read-only: Windows keeps this folder closed"
 msgstr ""
 
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Extract Here"
+msgstr ""
+
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Extract Folder"
+msgstr ""
+
 #: crates/glint-views/src/components/menus/mod.rs
 msgid "Clean up works on folders on a disk"
 msgstr ""
@@ -9199,6 +9207,10 @@ msgstr ""
 
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Extract “{name}” here"
+msgstr ""
+
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Extract “{name}” into a folder of its own"
 msgstr ""
 
 #: crates/glint-views/src/components/palette/commands/files.rs
@@ -9535,6 +9547,12 @@ msgstr ""
 #: crates/glint-views/src/components/palette/commands/groups.rs
 #: crates/glint-views/src/components/sidebar/interact.rs
 msgid "Add File Explorer's pins"
+msgstr ""
+
+#: crates/glint-views/src/components/palette/commands/groups.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/sidebar/interact.rs
+msgid "Link OneDrive"
 msgstr ""
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
@@ -12028,8 +12046,8 @@ msgstr ""
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid ""
-"The folders of iCloud Drive, Google Drive and others on this PC, under This "
-"PC. A mirrored Google Drive is found only in your user folder"
+"The folders of OneDrive, Google Drive, iCloud Drive and others on this PC, "
+"under This PC. A mirrored Google Drive is found only in your user folder"
 msgstr ""
 
 #: crates/glint-views/src/components/settings/files.rs
@@ -12052,6 +12070,18 @@ msgstr ""
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid "Pins them in the sidebar as well, after your own"
+msgstr ""
+
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "OneDrive"
+msgstr ""
+
+#: crates/glint-views/src/components/settings/files.rs
+msgid ""
+"Opens your OneDrive folder, which is in the sidebar too. If you haven't "
+"signed in yet, Microsoft's OneDrive asks for your account: Glint never sees "
+"the password"
 msgstr ""
 
 #: crates/glint-views/src/components/settings/files.rs
@@ -14405,6 +14435,34 @@ msgstr ""
 #. the graphics card's memory, beside CPU and RAM. There is room for about five letters.
 #: crates/glint-views/src/components/sidebar/meters.rs
 msgid "VRAM"
+msgstr ""
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Couldn't look for OneDrive"
+msgstr ""
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid ""
+"Sign in to your Microsoft account in the window that OneDrive opens. Its "
+"folder then comes to the sidebar, under This PC."
+msgstr ""
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Linking OneDrive"
+msgstr ""
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid ""
+"Install Microsoft's OneDrive and sign in to it. Its folder then comes to the "
+"sidebar, under This PC."
+msgstr ""
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "OneDrive isn't on this PC"
+msgstr ""
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Get OneDrive"
 msgstr ""
 
 #: crates/glint-views/src/components/sidebar/pins.rs
@@ -20820,11 +20878,15 @@ msgid "{n} others"
 msgstr ""
 
 #: crates/glint-views/src/notices.rs
+msgid "Extracted “{archive}” into “{folder}”"
+msgstr ""
+
+#: crates/glint-views/src/notices.rs
 msgid "Extracted “{archive}” as “{folder}”"
 msgstr ""
 
 #: crates/glint-views/src/notices.rs
-msgid "Extracted “{archive}” into “{folder}”"
+msgid "Extracted {items} from “{archive}”"
 msgstr ""
 
 #: crates/glint-views/src/notices.rs

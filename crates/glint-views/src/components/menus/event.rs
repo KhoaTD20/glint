@@ -6,7 +6,7 @@
 //! done by the menus themselves.
 
 use crate::dialogs::batch_rename::Item;
-use crate::explorer::{JobKind, QuarterTurn};
+use crate::explorer::{ExtractTo, JobKind, QuarterTurn};
 pub use glint_model::archives::CompressFormat;
 use glint_model::custom::Target;
 use glint_model::entries::FileEntry;
@@ -56,8 +56,8 @@ pub enum MenuEvent {
     BasketRemove { path: String },
     /// "Paste as link": what is on the clipboard linked into the folder (junction, hardlink or shortcut).
     PasteAsLink { folder: PathBuf },
-    /// "Extract here".
-    ExtractHere { path: PathBuf },
+    /// "Extract Here" and "Extract Folder".
+    Extract { path: PathBuf, to: ExtractTo },
     /// "Mount" a disk image.
     Mount { path: PathBuf },
     /// "Open with its app" on an archive, also when it is inside another archive.

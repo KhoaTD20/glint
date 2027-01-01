@@ -92,8 +92,10 @@ mod commands {
             CopyPath,
             NewFolder,
             PutInNewFolder,
-            // Extract the selected archives, zip the selection, and copy or move it into the other pane
+            // Extract the selected archives, next to them or each into its folder, zip the selection, and copy or move it
+            // into the other pane
             ExtractArchives,
+            ExtractToFolders,
             CompressToZip,
             CopyToOtherPane,
             MoveToOtherPane,
@@ -104,9 +106,10 @@ mod commands {
             ClearLabel,
             EditTags,
             EditComment,
-            // The sidebar, edited where it stands, and given what is pinned in File Explorer
+            // The sidebar, edited where it stands, given what is pinned in File Explorer, and OneDrive's folder
             EditSidebar,
             AddExplorersPins,
+            LinkOneDrive,
             // Windows and dialogs
             OpenSettings,
             OpenThemes,
@@ -283,7 +286,13 @@ pub static BINDINGS: &[Binding] = &[
         "f3",
         "FileList",
         ExtractArchives,
-        "Extract the selected archives, each into a folder named after it"
+        "Extract Here: what is in the selected archives, next to them"
+    ),
+    bind!(
+        "shift-f3",
+        "FileList",
+        ExtractToFolders,
+        "Extract Folder: the selected archives, each into a folder named after it"
     ),
     bind!("f4", "FileList", CompressToZip, "Compress the selection to a zip file"),
     bind!(
@@ -751,6 +760,7 @@ mod tests {
         let wanted = [
             ("f2", "FileList", "glint::Rename"),
             ("f3", "FileList", "glint::ExtractArchives"),
+            ("shift-f3", "FileList", "glint::ExtractToFolders"),
             ("f4", "FileList", "glint::CompressToZip"),
             ("f5", "FileList", "glint::CopyToOtherPane"),
             ("f6", "FileList", "glint::MoveToOtherPane"),

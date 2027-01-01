@@ -159,7 +159,10 @@ fn the_empty_part_of_the_sidebar_has_a_menu_that_edits_it(cx: &mut TestAppContex
     let names: Vec<String> = w.title_rows().into_iter().map(|(_, name, _)| name).collect();
     let move_preview = "Move the preview to the sidebar";
     let pins = "Add File Explorer's pins";
-    assert_eq!(names, ["Edit sidebar", move_preview, pins, "Add a connection"]);
+    assert_eq!(
+        names,
+        ["Edit sidebar", move_preview, pins, "Link OneDrive", "Add a connection"]
+    );
     w.choose("Add a connection");
     assert_eq!(w.events.borrow().last(), Some(&SidebarEvent::AddConnection));
 }

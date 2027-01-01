@@ -5,7 +5,7 @@ use super::{ActionMaker, Command, Inputs, Kind, Run, shortcut_of};
 use crate::actions;
 use crate::components::menus::kinds::{is_marks_file, on_disk};
 use crate::components::menus::{CompressFormat, MenuEvent, custom, key_text, plugins, why_not_clean_up};
-use crate::explorer::JobKind;
+use crate::explorer::{ExtractTo, JobKind};
 use crate::kit::prelude::*;
 use crate::t;
 use glint_model::custom::{Menu, Target};
@@ -73,7 +73,22 @@ pub(super) fn share_and_files(inputs: &Inputs, place: &Place) -> Vec<Command> {
                 "extract",
                 t!("Extract “{name}” here", name = one.name),
                 I::ArchiveRestore,
-                MenuEvent::ExtractHere { path: one.path.clone() },
+                MenuEvent::Extract {
+                    path: one.path.clone(),
+                    to: ExtractTo::Here,
+                },
+            ),
+        );
+        add(
+            is_archive_file(one) && !inputs.listing.in_archive && !place.closed_items,
+            menu(
+                "extract-folder",
+                t!("Extract “{name}” into a folder of its own", name = one.name),
+                I::FolderArchive,
+                MenuEvent::Extract {
+                    path: one.path.clone(),
+                    to: ExtractTo::Folder,
+                },
             ),
         );
     }

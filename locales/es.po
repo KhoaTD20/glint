@@ -2699,10 +2699,17 @@ msgid "Rename several, with find and replace"
 msgstr "Renombrar varios con buscar y reemplazar"
 
 #: crates/glint-kit/src/actions.rs
-msgid "Extract the selected archives, each into a folder named after it"
+msgid "Extract Here: what is in the selected archives, next to them"
 msgstr ""
-"Extraer los archivos comprimidos seleccionados, cada uno en una carpeta con "
-"su nombre"
+"Extraer aquí: el contenido de los archivos comprimidos seleccionados, junto "
+"a ellos"
+
+#: crates/glint-kit/src/actions.rs
+msgid ""
+"Extract Folder: the selected archives, each into a folder named after it"
+msgstr ""
+"Extraer en carpeta: los archivos comprimidos seleccionados, cada uno en una "
+"carpeta con su nombre"
 
 #: crates/glint-kit/src/actions.rs
 #: crates/glint-views/src/components/palette/commands/files.rs
@@ -9205,11 +9212,6 @@ msgid "Open as archive"
 msgstr "Abrir como archivo comprimido"
 
 #: crates/glint-views/src/components/menus/item/more.rs
-#: crates/glint-views/src/components/menus/item/rows.rs
-msgid "Extract here"
-msgstr "Extraer aquí"
-
-#: crates/glint-views/src/components/menus/item/more.rs
 #: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Copy picture"
 msgstr "Copiar imagen"
@@ -9520,6 +9522,14 @@ msgstr "Solo lectura: dentro de un archivo comprimido"
 msgid "Read-only: Windows keeps this folder closed"
 msgstr "Solo lectura: Windows mantiene cerrada esta carpeta"
 
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Extract Here"
+msgstr "Extraer aquí"
+
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Extract Folder"
+msgstr "Extraer en carpeta"
+
 #: crates/glint-views/src/components/menus/mod.rs
 msgid "Clean up works on folders on a disk"
 msgstr "Limpieza funciona en carpetas de un disco"
@@ -9639,6 +9649,10 @@ msgstr "Cambiar el tamaño de los paneles"
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Extract “{name}” here"
 msgstr "Extraer “{name}” aquí"
+
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Extract “{name}” into a folder of its own"
+msgstr "Extraer “{name}” en su propia carpeta"
 
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid ""
@@ -9986,6 +10000,12 @@ msgstr "Editar la barra lateral"
 #: crates/glint-views/src/components/sidebar/interact.rs
 msgid "Add File Explorer's pins"
 msgstr "Agregar lo anclado en el Explorador de archivos"
+
+#: crates/glint-views/src/components/palette/commands/groups.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/sidebar/interact.rs
+msgid "Link OneDrive"
+msgstr "Vincular OneDrive"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 #: crates/glint-views/src/components/plugin_pages.rs
@@ -12597,11 +12617,12 @@ msgstr "Unidades en la nube en la barra lateral"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid ""
-"The folders of iCloud Drive, Google Drive and others on this PC, under This "
-"PC. A mirrored Google Drive is found only in your user folder"
+"The folders of OneDrive, Google Drive, iCloud Drive and others on this PC, "
+"under This PC. A mirrored Google Drive is found only in your user folder"
 msgstr ""
-"Las carpetas de iCloud Drive, Google Drive y otros en este equipo, dentro de "
-"Este equipo. Un Google Drive duplicado solo se busca en tu carpeta de usuario"
+"Las carpetas de OneDrive, Google Drive, iCloud Drive y otros en este equipo, "
+"dentro de Este equipo. Un Google Drive duplicado solo se busca en tu carpeta "
+"de usuario"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -12624,6 +12645,21 @@ msgstr "Carpetas ancladas en el Explorador de archivos"
 #: crates/glint-views/src/components/settings/files.rs
 msgid "Pins them in the sidebar as well, after your own"
 msgstr "Las ancla también en la barra lateral, después de las tuyas"
+
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "OneDrive"
+msgstr "OneDrive"
+
+#: crates/glint-views/src/components/settings/files.rs
+msgid ""
+"Opens your OneDrive folder, which is in the sidebar too. If you haven't "
+"signed in yet, Microsoft's OneDrive asks for your account: Glint never sees "
+"the password"
+msgstr ""
+"Abre tu carpeta de OneDrive, que también está en la barra lateral. Si aún no "
+"has iniciado sesión, el OneDrive de Microsoft te pide la cuenta: Glint nunca "
+"ve la contraseña"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -15141,6 +15177,38 @@ msgstr "RAM"
 #: crates/glint-views/src/components/sidebar/meters.rs
 msgid "VRAM"
 msgstr "VRAM"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Couldn't look for OneDrive"
+msgstr "No se pudo buscar OneDrive"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid ""
+"Sign in to your Microsoft account in the window that OneDrive opens. Its "
+"folder then comes to the sidebar, under This PC."
+msgstr ""
+"Inicia sesión en tu cuenta de Microsoft en la ventana que abre OneDrive. "
+"Después, su carpeta aparece en la barra lateral, dentro de Este equipo."
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Linking OneDrive"
+msgstr "Vinculando OneDrive"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid ""
+"Install Microsoft's OneDrive and sign in to it. Its folder then comes to the "
+"sidebar, under This PC."
+msgstr ""
+"Instala el OneDrive de Microsoft e inicia sesión en él. Después, su carpeta "
+"aparece en la barra lateral, dentro de Este equipo."
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "OneDrive isn't on this PC"
+msgstr "OneDrive no está en este equipo"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Get OneDrive"
+msgstr "Obtener OneDrive"
 
 #: crates/glint-views/src/components/sidebar/pins.rs
 msgid "Move to Quick access"
@@ -21773,12 +21841,16 @@ msgid "{n} others"
 msgstr "{n} otros"
 
 #: crates/glint-views/src/notices.rs
+msgid "Extracted “{archive}” into “{folder}”"
+msgstr "Se extrajo “{archive}” en “{folder}”"
+
+#: crates/glint-views/src/notices.rs
 msgid "Extracted “{archive}” as “{folder}”"
 msgstr "Se extrajo “{archive}” como “{folder}”"
 
 #: crates/glint-views/src/notices.rs
-msgid "Extracted “{archive}” into “{folder}”"
-msgstr "Se extrajo “{archive}” en “{folder}”"
+msgid "Extracted {items} from “{archive}”"
+msgstr "Se extrajeron {items} de “{archive}”"
 
 #: crates/glint-views/src/notices.rs
 msgid "Keeping “{name}” on this device"
@@ -22082,6 +22154,22 @@ msgstr "Permitir…"
 #: crates/glint-views/src/plugins/showing.rs
 msgid "The plugin “{name}” needs {engine}, which runs its code."
 msgstr "El complemento “{name}” necesita {engine} para ejecutar su código."
+
+#~ msgid "Extract the selected archives, each into a folder named after it"
+#~ msgstr ""
+#~ "Extraer los archivos comprimidos seleccionados, cada uno en una carpeta "
+#~ "con su nombre"
+
+#~ msgid "Extract here"
+#~ msgstr "Extraer aquí"
+
+#~ msgid ""
+#~ "The folders of iCloud Drive, Google Drive and others on this PC, under "
+#~ "This PC. A mirrored Google Drive is found only in your user folder"
+#~ msgstr ""
+#~ "Las carpetas de iCloud Drive, Google Drive y otros en este equipo, dentro "
+#~ "de Este equipo. Un Google Drive duplicado solo se busca en tu carpeta de "
+#~ "usuario"
 
 #~ msgid ""
 #~ "Folders and Win+E open here, other programs' Open and Save dialogs show "

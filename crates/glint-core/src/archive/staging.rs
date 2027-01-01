@@ -1,14 +1,12 @@
 //! What a tab runs in its lane, with progress and Cancel: a selection staged out of archives for Windows' file engine
-//! to copy from, Compress, Pack archive, and Extract here.
+//! to copy from, Compress, Pack archive, Extract Here and Extract Folder.
 
 use super::copies::check_ratio;
 use super::extract::Extraction;
 use super::open::spot;
 use super::read::ItemIndex;
 use super::tree::{ROOT, Tree};
-use super::{
-    Error, Failure, Format, Opened, StageProgress, add, compress, extract, guarded, is_inside, is_read_only, state,
-};
+use super::{Error, Failure, Opened, StageProgress, add, compress, extract, guarded, is_inside, is_read_only, state};
 use crate::fsx;
 use crate::host::async_runtime::spawn_blocking;
 use crate::host::ipc::Channel;
@@ -48,11 +46,11 @@ pub enum StagePurpose {
 /// What a staging, a compression, an addition to an archive or an extraction made.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Staged {
-    /// The folder they're in, to delete once they're copied. After Extract here, the folder made (or the one file,
-    /// for a single compressed file). After Pack archive, the archive's folder.
+    /// The folder they're in, to delete once they're copied. After [`archive_extract_beside`] into a folder, that folder; after
+    /// Extract Here and Pack archive, the archive's folder.
     pub folder: String,
     /// The copy of each item asked for (in that order) that could be made, folders with what they hold. After
-    /// Compress or Pack archive, the archive is `paths[0]`.
+    /// Compress or Pack archive, the archive is `paths[0]`, and after [`archive_extract_beside`] they are what it made.
     pub paths: Vec<String>,
     /// Files that couldn't be extracted, and why.
     pub skipped: Vec<Skipped>,
@@ -196,35 +194,43 @@ pub async fn archive_add(
     .await
 }
 
-/// Extract here: a whole archive on disk into a new folder next to it named after it, as Explorer's
-/// Extract All does ("photos" for photos.zip or photos.tar.gz, numbered if taken), with the same
-/// limits and checks as every extraction, and progress. An archive that holds nothing but one folder
-/// of that name comes out as that folder, not as a folder in a folder. A single compressed file is written next to
-/// it instead ("notes.txt" for notes.txt.gz), as gzip -d would. Cancel (the tab `lane`) or a failure
-/// leaves nothing behind; files that can't be extracted are left out and reported. The folder (or the
-/// one file) is `folder` of what comes back.
+/// Where [`archive_extract_beside`] puts what is in an archive.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ExtractTo {
+    /// Extract Here: next to the archive, as it is in there. What has a name that is taken is numbered, so nothing is
+    /// written over.
+    Here,
+    /// Extract Folder: in a new folder next to the archive named after it, as Explorer's Extract All does ("photos" for
+    /// photos.zip or photos.tar.gz, numbered if taken). An archive that holds nothing but one folder of that name comes
+    /// out as that folder, not as a folder in a folder.
+    Folder,
+}
+
+/// Extracts a whole archive on disk next to it, as `to` says, with the same limits and checks as every extraction, and
+/// progress. Cancel (the tab `lane`) or a failure leaves nothing behind; files that can't be extracted are left out and
+/// reported. What it made is `paths` of what comes back: the folder, or each item that was at the top of the archive.
 ///
 /// # Errors
 ///
-/// When `path` isn't an archive Glint reads or is empty, the new folder can't be made, nothing could be extracted, or
-/// the tab cancels.
-pub async fn archive_extract_here(
+/// When `path` isn't an archive Glint reads or is empty, something can't be made next to it, nothing could be extracted,
+/// or the tab cancels.
+pub async fn archive_extract_beside(
     path: String,
+    to: ExtractTo,
     lane: String,
     on_progress: Channel<StageProgress>,
 ) -> Result<Staged, Error> {
-    in_lane(lane, move |cancel| extract_beside(&path, cancel, &on_progress)).await
+    in_lane(lane, move |cancel| extract_beside(&path, to, cancel, &on_progress)).await
 }
 
-/// Extract here's work: the archive at `path` (on disk) into a new folder next to it, or a single
-/// compressed file as the file itself; `folder` of what comes back is what was made.
+/// The work of [`archive_extract_beside`].
 ///
 /// # Errors
 ///
-/// When `path` isn't an archive Glint reads or is empty, the new folder can't be made, nothing could be extracted, or
-/// `cancel` is set.
+/// As [`archive_extract_beside`]'s, with `cancel` for the tab's.
 pub(crate) fn extract_beside(
     path: &str,
+    to: ExtractTo,
     cancel: &AtomicBool,
     on_progress: &Channel<StageProgress>,
 ) -> Result<Staged, Error> {
@@ -238,57 +244,128 @@ pub(crate) fn extract_beside(
     };
     let spot = spot(path).ok_or(Failure::NotFound)??;
     let tree = &spot.archive.tree;
-    let tops: Vec<(String, &str)> = tree
+    let tops: Vec<Top> = tree
         .node(spot.node)
         .children
         .iter()
-        .map(|&c| (format!("{path}\\{}", tree.node(c).name), &*tree.node(c).name))
+        .map(|&child| tree.node(child))
+        .map(|held| Top {
+            path: format!("{path}\\{}", held.name),
+            name: &held.name,
+            dir: held.dir,
+        })
         .collect();
-    if let (Format::Single(_), [(top, name)]) = (spot.archive.format, tops.as_slice()) {
-        let file = fsx::create_numbered(parent, name, fsx::NewItem::File)?;
-        let named = Path::new(&file)
-            .file_name()
-            .and_then(OsStr::to_str)
-            .map(str::to_owned)
-            .unwrap_or_default();
-        return match guarded(|| {
-            stage_into(
-                Path::new(parent),
-                std::slice::from_ref(top),
-                Some(&named),
-                0,
-                cancel,
-                on_progress,
-            )
-        }) {
-            // Its one file came out, or `stage_into` failed with why it didn't.
-            Ok(staged) if !staged.paths.is_empty() => Ok(Staged { folder: file, ..staged }),
-            other => {
-                fsx::tidy(std::fs::remove_file(&file));
-                Err(other.map_or_else(Error::from, |_| Failure::NotFound.into()))
-            }
-        };
+    match to {
+        ExtractTo::Here => extract_tops(parent, &tops, cancel, on_progress),
+        ExtractTo::Folder => extract_folder(parent, without_tar(stem), &tops, cancel, on_progress),
     }
-    let name = without_tar(stem);
+}
+
+/// An item at the top of an archive.
+struct Top<'a> {
+    /// Its path as the window writes it, through the archive.
+    path: String,
+    name: &'a str,
+    dir: bool,
+}
+
+/// Extracts `tops` into the new folder `name` in `parent` ([`ExtractTo::Folder`]).
+///
+/// # Errors
+///
+/// As [`archive_extract_beside`]'s.
+fn extract_folder(
+    parent: &str,
+    name: &str,
+    tops: &[Top<'_>],
+    cancel: &AtomicBool,
+    on_progress: &Channel<StageProgress>,
+) -> Result<Staged, Error> {
     // A folder around the one it holds would say the same twice.
-    let is_that_folder = match (tree.node(spot.node).children.as_slice(), tops.as_slice()) {
-        ([only], [(_, held)]) => tree.node(*only).dir && is_named_after(name, held),
-        _ => false,
-    };
-    let tops: Vec<String> = tops.into_iter().map(|(top, _)| top).collect();
+    let is_that_folder = matches!(tops, [only] if only.dir && is_named_after(name, only.name));
+    let paths: Vec<String> = tops.iter().map(|top| top.path.clone()).collect();
     let folder = fsx::create_numbered(parent, name, fsx::NewItem::Folder)?;
-    let made = Path::new(&folder).file_name().and_then(OsStr::to_str);
-    match guarded(|| match made.filter(|_| is_that_folder) {
-        Some(made) => stage_into(Path::new(parent), &tops, Some(made), 0, cancel, on_progress),
-        None => stage_into(Path::new(&folder), &tops, None, 0, cancel, on_progress),
+    let made = name_of(&folder);
+    match guarded(|| {
+        if is_that_folder {
+            stage_into(Path::new(parent), &paths, Some(&[made]), 0, cancel, on_progress)
+        } else {
+            stage_into(Path::new(&folder), &paths, None, 0, cancel, on_progress)
+        }
     }) {
-        Ok(staged) if !staged.paths.is_empty() => Ok(Staged { folder, ..staged }),
+        Ok(staged) if !staged.paths.is_empty() => Ok(Staged {
+            paths: vec![folder.clone()],
+            folder,
+            ..staged
+        }),
         // Nothing in it: a file that failed made `stage_into` fail with why.
         other => {
             fsx::tidy(std::fs::remove_dir_all(&folder));
             Err(other.map_or_else(Error::from, |_| Error::Empty))
         }
     }
+}
+
+/// Extracts `tops` into `parent` itself ([`ExtractTo::Here`]), each under its name or, where that is taken, numbered.
+///
+/// # Errors
+///
+/// As [`archive_extract_beside`]'s.
+fn extract_tops(
+    parent: &str,
+    tops: &[Top<'_>],
+    cancel: &AtomicBool,
+    on_progress: &Channel<StageProgress>,
+) -> Result<Staged, Error> {
+    // Each name is taken first, by an empty file or folder that nobody else made, and filled then.
+    let mut made = Made(Vec::with_capacity(tops.len()));
+    for top in tops {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(Failure::Cancelled.into());
+        }
+        let kind = if top.dir {
+            fsx::NewItem::Folder
+        } else {
+            fsx::NewItem::File
+        };
+        made.0.push((fsx::create_numbered(parent, top.name, kind)?, top.dir));
+    }
+    let paths: Vec<String> = tops.iter().map(|top| top.path.clone()).collect();
+    let names: Vec<String> = made.0.iter().map(|(path, _)| name_of(path)).collect();
+    let staged = guarded(|| stage_into(Path::new(parent), &paths, Some(&names), 0, cancel, on_progress))?;
+    // The place of a file that couldn't be extracted is empty still.
+    let missed: std::collections::HashSet<&str> = staged.skipped.iter().map(|skipped| &*skipped.path).collect();
+    let (out, empty) = std::mem::take(&mut made.0)
+        .into_iter()
+        .zip(tops)
+        .partition::<Vec<_>, _>(|((_, dir), top)| *dir || !missed.contains(&*top.path));
+    made.0.extend(empty.into_iter().map(|(made, _)| made));
+    let paths: Vec<String> = out.into_iter().map(|((path, _), _)| path).collect();
+    if paths.is_empty() {
+        return Err(Error::Empty);
+    }
+    Ok(Staged { paths, ..staged })
+}
+
+/// What [`extract_tops`] made, and whether each is a folder. What is in it still when it goes is deleted.
+struct Made(Vec<(String, bool)>);
+
+impl Drop for Made {
+    fn drop(&mut self) {
+        for (path, dir) in &self.0 {
+            fsx::tidy(if *dir {
+                std::fs::remove_dir_all(path)
+            } else {
+                std::fs::remove_file(path)
+            });
+        }
+    }
+}
+
+/// The name at the end of `path`, which was made from text.
+fn name_of(path: &str) -> String {
+    let name = Path::new(path).file_name().and_then(OsStr::to_str);
+    name.map(str::to_owned).unwrap_or_default()
 }
 
 /// Whether an archive called `name` has the name of the folder `held` in it. A browser numbers what is downloaded again.
@@ -353,13 +430,14 @@ pub(super) fn stage(
 /// # Errors
 ///
 /// When a path isn't in an archive, or a folder can't be made.
-fn plan_jobs(folder: &Path, paths: &[String], named: Option<&str>) -> Result<(Vec<Job>, Vec<String>), Failure> {
+fn plan_jobs(folder: &Path, paths: &[String], named: Option<&[String]>) -> Result<(Vec<Job>, Vec<String>), Failure> {
     let mut jobs = Vec::new();
     let mut staged = Vec::new();
     let mut used = std::collections::HashSet::new();
     for (k, path) in paths.iter().enumerate() {
         let spot = spot(path).ok_or(Failure::NotFound)??;
-        let top = named.map_or_else(|| spot.node().name.to_string(), str::to_string);
+        let given = named.and_then(|names| names.get(k));
+        let top = given.map_or_else(|| spot.node().name.to_string(), Clone::clone);
         // Two of the same name (search results from different folders) each get a folder of their own.
         let dest_top = if used.insert(top.to_lowercase()) {
             extract::inside(folder, &[&top])?
@@ -535,8 +613,8 @@ fn extract_jobs(
     Ok(())
 }
 
-/// Extracts `paths` into `folder`, each by its own name, or by `named` (one path only: Extract here's
-/// single file, under the free name it found). `margin` is the space left free there.
+/// Extracts `paths` into `folder`, each by its own name, or by the one in its place of `named` (the free names that
+/// [`archive_extract_beside`] found). `margin` is the space left free there.
 ///
 /// # Errors
 ///
@@ -545,7 +623,7 @@ fn extract_jobs(
 fn stage_into(
     folder: &Path,
     paths: &[String],
-    named: Option<&str>,
+    named: Option<&[String]>,
     margin: u64,
     cancel: &AtomicBool,
     progress: &Channel<StageProgress>,

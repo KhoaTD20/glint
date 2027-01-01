@@ -286,14 +286,17 @@ fn the_pins_are_a_list_and_kept_as_tiles_once_that_was_chosen() {
 }
 
 #[test]
-fn the_sidebars_cloud_drives_are_off_and_kept_once_they_were_chosen() {
+fn the_sidebars_cloud_drives_are_there_until_they_are_switched_off() {
     let mut state = AppState::default();
-    assert!(!state.settings.clouds.in_sidebar);
+    assert!(state.settings.clouds.in_sidebar);
     assert!(!persisted_json(&state).unwrap().contains("sidebarClouds"));
-    state.settings.clouds.in_sidebar = true;
+    state.settings.clouds.in_sidebar = false;
     let json = persisted_json(&state).unwrap();
-    assert!(json.contains(r#""sidebarClouds":true"#), "{json}");
+    assert!(json.contains(r#""sidebarClouds":false"#), "{json}");
     assert_eq!(load_persisted(&json), state);
+    // A file from when they were off until somebody switched them on.
+    let chosen = json.replace(r#""sidebarClouds":false"#, r#""sidebarClouds":true"#);
+    assert!(load_persisted(&chosen).settings.clouds.in_sidebar);
 }
 
 #[test]

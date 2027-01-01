@@ -12,6 +12,7 @@ use crate::explorer::{Drive, DriveKind, KnownFolder, KnownId, NavOptions, init_w
 use crate::platform::dragdrop::{Answer, DropAnswers, DropEffect, DropEvent, DropPlace};
 use crate::platform::file_dialog::testing::{FakeDialog, asked_with};
 use crate::testing;
+use glint_core::fsx::OneDrive;
 use glint_model::file_dialog::Wants;
 use glint_model::location::{Location, Place};
 use glint_model::marks::{Marks, default_labels};
@@ -65,6 +66,8 @@ struct Fakes {
     /// The cloud drives on this PC, and how many times they were looked for.
     clouds: Mutex<Vec<CloudDrive>>,
     clouds_asked: Mutex<usize>,
+    /// What there is of OneDrive.
+    one_drive: Mutex<Result<OneDrive, CoreError>>,
     /// The programs that files were dropped on, with those files.
     opened_in: Mutex<Vec<(PathBuf, Vec<PathBuf>)>>,
     /// The programs that have a window, and those that were asked to show theirs.
@@ -92,6 +95,7 @@ impl Default for Fakes {
             asleep: Mutex::default(),
             clouds: Mutex::default(),
             clouds_asked: Mutex::default(),
+            one_drive: Mutex::new(Ok(OneDrive::Missing)),
             opened_in: Mutex::default(),
             running: Mutex::default(),
             shown: Mutex::default(),
@@ -135,6 +139,7 @@ impl Fakes {
         let (for_folders, for_counts, for_tags) = (self.clone(), self.clone(), self.clone());
         let (for_marks, for_tagged, for_clouds) = (self.clone(), self.clone(), self.clone());
         let (for_programs, for_pins, for_running) = (self.clone(), self.clone(), self.clone());
+        let for_one_drive = self.clone();
         Sources {
             subfolders: Arc::new(move |path, hidden| {
                 let folders = for_folders.clone();
@@ -181,6 +186,10 @@ impl Fakes {
                     *clouds.clouds_asked.lock().unwrap() += 1;
                     Ok(clouds.clouds.lock().unwrap().clone())
                 })
+            }),
+            one_drive: Arc::new(move || {
+                let fakes = for_one_drive.clone();
+                Box::pin(async move { fakes.one_drive.lock().unwrap().clone() })
             }),
             open_in: Arc::new(move |program, files| {
                 for_programs.opened_in.lock().unwrap().push((program, files));
@@ -1666,6 +1675,14 @@ fn while_the_files_with_a_tag_are_being_found_both_dialogs_say_so_and_their_butt
 }
 
 impl World {
+    /// Settings' and the palette's Link OneDrive.
+    fn link_one_drive(&mut self) {
+        let sidebar = self.sidebar.clone();
+        self.cx.update(|window, cx| {
+            sidebar.update(cx, |sidebar, cx| sidebar.link_one_drive(window, cx));
+        });
+    }
+
     fn notices(&mut self) -> usize {
         self.frame();
         self.cx.update(|window, cx| window.notifications(cx).len())
@@ -3106,9 +3123,15 @@ fn the_cloud_drives_are_looked_for_and_shown_only_while_they_are_wanted(cx: &mut
         w.cx.update(|_, cx| state::update(cx, |s| s.clouds.in_sidebar = on));
         w.cx.run_until_parked();
     };
+    assert_eq!(
+        *w.fakes.clouds_asked.lock().unwrap(),
+        1,
+        "they are wanted from the start"
+    );
+    want(&mut w, false);
     w.explorer.update(&mut w.cx, |_, cx| cx.notify());
     w.cx.run_until_parked();
-    assert_eq!(*w.fakes.clouds_asked.lock().unwrap(), 0, "nobody wants them");
+    assert_eq!(*w.fakes.clouds_asked.lock().unwrap(), 1, "nobody wants them any more");
 
     want(&mut w, true);
     w.settle(|w| w.names().contains(&"iCloud Drive".to_string()));
@@ -3143,6 +3166,65 @@ fn the_cloud_drives_are_looked_for_and_shown_only_while_they_are_wanted(cx: &mut
     assert!(!names.contains(&"iCloud Drive".to_string()) && !names.contains(&"Meu Drive".to_string()));
 }
 
+/// Linking: the folder of whoever signed in is there and open, also where it was hidden.
+#[gpui_kit::test]
+fn linking_one_drive_opens_its_folder_and_has_it_in_the_sidebar(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut w = world(cx);
+    let path = format!("{HOME}\\OneDrive");
+    w.disk.folder(&path, vec![file(&path, "a.txt", 5, 1)]);
+    let account = CloudDrive {
+        name: "OneDrive".into(),
+        path: path.clone().into(),
+    };
+    *w.fakes.clouds.lock().unwrap() = vec![account.clone()];
+    *w.fakes.one_drive.lock().unwrap() = Ok(OneDrive::Linked(vec![account]));
+    w.cx.update(|_, cx| {
+        state::update(cx, |s| {
+            s.clouds.in_sidebar = false;
+            SidebarPart::Drive(path.clone()).set_hidden(&mut s.sidebar_hidden, true);
+            SidebarPart::Section(SidebarSection::ThisPc).set_hidden(&mut s.sidebar_hidden, true);
+        });
+    });
+    w.frame();
+    assert!(!w.names().contains(&"OneDrive".to_string()));
+    let before = w.notices();
+    w.link_one_drive();
+    w.settle(|w| w.path() == path && !w.tab_loading() && w.names().contains(&"OneDrive".to_string()));
+    assert_eq!(w.selected("OneDrive"), Some(true));
+    assert!(w.cx.update(|_, cx| state::settings(cx).clouds.in_sidebar));
+    assert_eq!((w.hidden(), w.notices()), (Vec::new(), before));
+    assert_eq!(w.cx.opened_url(), None);
+}
+
+/// Where nobody has signed in, OneDrive's own program asks for the account, and its folder is there on coming back.
+#[gpui_kit::test]
+fn linking_one_drive_signs_in_first_or_says_where_to_get_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut w = world(cx);
+    let (place, before) = (w.path(), w.notices());
+    w.link_one_drive();
+    w.settle(|w| w.notices() > before);
+    assert_eq!(w.cx.opened_url(), None, "nothing opens by itself");
+    let get = w.bounds_of("get-onedrive").center();
+    testing::press_at(&mut w.cx, get, 1);
+    let page = w.cx.opened_url().expect("Microsoft's page");
+    assert!(page.starts_with("https://www.microsoft.com/"), "{page}");
+
+    *w.fakes.one_drive.lock().unwrap() = Ok(OneDrive::SignedOut);
+    w.link_one_drive();
+    w.settle(|w| w.cx.opened_url().as_deref() == Some("odopen://launch"));
+    assert_eq!(w.path(), place);
+    w.cx.deactivate_window();
+    w.cx.run_until_parked();
+    *w.fakes.clouds.lock().unwrap() = vec![CloudDrive {
+        name: "OneDrive".into(),
+        path: format!("{HOME}\\OneDrive").into(),
+    }];
+    w.cx.update(|window, _| window.activate_window());
+    w.settle(|w| w.names().contains(&"OneDrive".to_string()));
+}
+
 #[gpui_kit::test]
 fn the_tree_follows_the_folder_below_its_cloud_drive_also_when_that_is_a_tile(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -3160,8 +3242,12 @@ fn the_tree_follows_the_folder_below_its_cloud_drive_also_when_that_is_a_tile(cx
         persistence::update_app(cx, |app| {
             app.put_pin(&Location::parse(&icloud), SidebarSection::QuickAccess, None);
         });
-        state::update(cx, |s| s.clouds.in_sidebar = true);
     });
+    // Wanted again, they are looked for again: this one came after the first look.
+    for on in [false, true] {
+        w.cx.update(|_, cx| state::update(cx, |s| s.clouds.in_sidebar = on));
+        w.cx.run_until_parked();
+    }
     w.tiles(true);
     let cloud = |w: &mut World| {
         let is_cloud = |row: &Row| matches!(row, Row::Place(place) if place.glyph == rows::Glyph::Cloud);

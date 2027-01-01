@@ -1,6 +1,6 @@
 //! The rows of an item's menu above More: the quick strip, Open, the kind's own rows, Organize and Compress.
 
-use super::{Cloud, Facts, entry_node, is_program, path_text, shell_menu_fits};
+use super::{Cloud, Facts, entry_node, extract_rows, is_program, path_text, shell_menu_fits};
 use crate::components::menus::folder::why_find;
 use crate::components::menus::kinds::{can_rotate, can_wallpaper, is_picture_file, on_disk, windows_reads};
 use crate::components::menus::spec::{Command, Entry, Node, Task, separator, when};
@@ -206,7 +206,7 @@ impl Facts<'_> {
         .node()
     }
 
-    /// What an archive file offers: its extracted folder, extracting it here, and opening it with its app.
+    /// What an archive file offers: its extracted folder, extracting it, and opening it with its app.
     fn archive_rows(&self, m: &mut Vec<Option<Node>>) {
         let Facts {
             c,
@@ -233,15 +233,9 @@ impl Facts<'_> {
             ));
         }
         if let Some(e) = archive_file.filter(|_| !fixed) {
-            m.push(Some(
-                Entry::ask(
-                    t!("Extract here"),
-                    IconName::ArchiveRestore,
-                    MenuEvent::ExtractHere { path: e.path.clone() },
-                )
-                .hinted("F3")
-                .node(),
-            ));
+            let [here, folder] = extract_rows(e);
+            m.push(Some(here.hinted("F3").node()));
+            m.push(Some(folder.hinted("Shift+F3").node()));
         }
         if let Some(e) = archive_file.filter(|_| !closed) {
             m.push(Some(

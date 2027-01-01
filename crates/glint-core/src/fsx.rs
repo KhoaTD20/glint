@@ -18,7 +18,7 @@ mod write;
 use crate::host::async_runtime::JoinError;
 use crate::remote::smb::Refusal;
 use crate::{archive, said};
-pub use clouds::{CloudDrive, cloud_drives};
+pub use clouds::{CloudDrive, ONE_DRIVES_SIGN_IN, OneDrive, cloud_drives, one_drive};
 pub use create::{NewItem, create_entry, create_numbered};
 pub(crate) use create::{before_extension, create_numbered_in, numbered};
 pub use drives::{Drive, DriveKind, are_awake, list_drives};

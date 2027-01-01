@@ -8,7 +8,7 @@ use crate::components::answer_bar::FocusName;
 use crate::components::menus;
 use crate::components::shown::{Shown, choose_view, shown_in};
 use crate::dialogs::plugin::market::{self, Place};
-use crate::explorer::{ClipboardMode, JobKind, NewItem};
+use crate::explorer::{ClipboardMode, ExtractTo, JobKind, NewItem};
 use crate::i18n;
 use crate::workspace::commands::Deleting;
 use glint_model::mosaic::Side;
@@ -196,7 +196,10 @@ impl Workspace {
                 Self::explorer(cx, |e, cx| e.put_in_new_folder(None, cx).detach());
             }))
             .on_action(cx.listener(|_, _: &actions::ExtractArchives, _, cx| {
-                Self::explorer(cx, |e, cx| e.extract_selected(cx).detach());
+                Self::explorer(cx, |e, cx| e.extract_selected(ExtractTo::Here, cx).detach());
+            }))
+            .on_action(cx.listener(|_, _: &actions::ExtractToFolders, _, cx| {
+                Self::explorer(cx, |e, cx| e.extract_selected(ExtractTo::Folder, cx).detach());
             }))
             .on_action(cx.listener(|_, _: &actions::CompressToZip, _, cx| {
                 Self::explorer(cx, |e, cx| e.compress_selected(cx).detach());
@@ -257,6 +260,10 @@ impl Workspace {
         .on_action(cx.listener(|this, _: &actions::AddExplorersPins, window, cx| {
             this.sidebar
                 .update(cx, |sidebar, cx| sidebar.add_explorers_pins(window, cx));
+        }))
+        .on_action(cx.listener(|this, _: &actions::LinkOneDrive, window, cx| {
+            this.sidebar
+                .update(cx, |sidebar, cx| sidebar.link_one_drive(window, cx));
         }))
         .on_action(cx.listener(|_, _: &actions::CompareFiles, window, cx| Self::compare_selected(window, cx)))
         .on_action(cx.listener(|_, _: &actions::DiskUsage, _, cx| Self::toggle_disk_usage(cx)))

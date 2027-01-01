@@ -1,7 +1,7 @@
 //! Archives, disk images and previous versions on the fake disk.
 
 use super::{ArchiveFake, FakeDisk, StageCall, State, core_error, key};
-use crate::explorer::archive_types::{OpenHow, ProgressSink, StageProgress};
+use crate::explorer::archive_types::{ExtractTo, OpenHow, ProgressSink, StageProgress};
 use crate::explorer::errors::ArchiveError;
 use crate::explorer::source::CompressRequest;
 use glint_model::archives::archive_in_path;
@@ -124,9 +124,9 @@ impl FakeDisk {
             .collect()
     }
 
-    /// Every extract here asked for: the archive and the lane.
+    /// Every extraction next to its archive asked for: the archive, where to, and the lane.
     #[must_use]
-    pub fn extractions(&self) -> Vec<(PathBuf, String)> {
+    pub fn extractions(&self) -> Vec<(PathBuf, ExtractTo, String)> {
         self.state.borrow().arch.extractions.clone()
     }
 

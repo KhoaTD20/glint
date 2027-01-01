@@ -2,8 +2,9 @@
 //!
 //! A cloud's program puts its folder beside This PC with a few registry keys
 //! (<https://learn.microsoft.com/windows/win32/shell/integrate-cloud-storage>), which is how iCloud and most others are
-//! found. Google Drive writes none of them, so it is found by its own settings and by the icon it gives its folder.
-//! Nothing is written, and what is in a cloud isn't read: that could download it.
+//! found. Google Drive writes none of them, so it is found by its own settings and by the icon it gives its folder, and
+//! OneDrive's accounts are in its settings too. Nothing is written, and what is in a cloud isn't read: that could download
+//! it.
 
 use crate::host::async_runtime::{JoinError, spawn_blocking};
 use glint_model::location::Location;
@@ -33,11 +34,71 @@ pub struct CloudDrive {
 /// When the task that looks for them fails.
 pub async fn cloud_drives() -> Result<Vec<CloudDrive>, JoinError> {
     spawn_blocking(|| {
-        let mut found = registered();
+        let (left_out, shown): (Vec<_>, Vec<_>) = registered().into_iter().partition(|place| place.left_out);
+        let is_left_out = |cloud: &CloudDrive| {
+            let place = Location::from_path(&cloud.path);
+            let mut folders = left_out.iter().filter_map(|place| place.folder.as_ref());
+            folders.any(|folder| Location::from_path(folder).same(&place))
+        };
+        let mut found: Vec<CloudDrive> = shown.into_iter().filter_map(Registered::cloud).collect();
         found.extend(google_drive());
+        found.extend(
+            accounts_in(ONE_DRIVES_ACCOUNTS)
+                .into_iter()
+                .filter(|cloud| !is_left_out(cloud)),
+        );
         present(found)
     })
     .await
+}
+
+/// What there is of OneDrive on this PC. Its own program signs in and keeps its folder, as Google's does for Google Drive.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OneDrive {
+    /// Somebody signed in: the folders of their accounts, at least one.
+    Linked(Vec<CloudDrive>),
+    /// The program is here, and nobody has signed in.
+    SignedOut,
+    /// The program isn't here.
+    Missing,
+}
+
+/// The address that has OneDrive's program ask for an account
+/// (<https://learn.microsoft.com/sharepoint/deploy-on-windows>).
+pub const ONE_DRIVES_SIGN_IN: &str = "odopen://launch";
+
+/// Where OneDrive's program keeps what it knows of each account, under the person's own registry.
+const ONE_DRIVES_ACCOUNTS: &str = r"Software\Microsoft\OneDrive\Accounts";
+
+/// What there is of OneDrive, on a thread of the engine's.
+///
+/// # Errors
+///
+/// When the task that looks for it fails.
+pub async fn one_drive() -> Result<OneDrive, JoinError> {
+    spawn_blocking(|| {
+        let accounts = present(accounts_in(ONE_DRIVES_ACCOUNTS));
+        if !accounts.is_empty() {
+            OneDrive::Linked(accounts)
+        } else if CLASSES_ROOT.open(r"odopen\shell\open\command").is_ok() {
+            OneDrive::SignedOut
+        } else {
+            OneDrive::Missing
+        }
+    })
+    .await
+}
+
+/// The folder of each account in `key`, called what the folder is: "OneDrive", "OneDrive - Contoso". An account that is
+/// no longer signed in has none.
+fn accounts_in(key: &str) -> Vec<CloudDrive> {
+    let accounts = CURRENT_USER.open(key);
+    let ids = accounts.and_then(|accounts| accounts.keys().map(|ids| ids.take(256).collect::<Vec<_>>()));
+    ids.unwrap_or_default()
+        .iter()
+        .filter_map(|id| string(CURRENT_USER, &format!(r"{key}\{id}"), "UserFolder"))
+        .filter_map(|folder| named_as_its_folder(folder.into()))
+        .collect()
 }
 
 /// What a program registered as a place beside This PC.
@@ -61,14 +122,11 @@ impl Registered {
     }
 }
 
-/// The clouds registered with File Explorer for this account.
-fn registered() -> Vec<CloudDrive> {
+/// What is registered with File Explorer for this account.
+fn registered() -> Vec<Registered> {
     let places = CURRENT_USER.open(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace");
     let ids = places.and_then(|places| places.keys().map(|ids| ids.take(256).collect::<Vec<_>>()));
-    ids.unwrap_or_default()
-        .iter()
-        .filter_map(|id| read_registered(id).cloud())
-        .collect()
+    ids.unwrap_or_default().iter().map(|id| read_registered(id)).collect()
 }
 
 /// What is registered under the class `id`.
@@ -249,6 +307,33 @@ mod tests {
     }
 
     #[test]
+    fn one_drives_accounts_are_read_with_their_folders() {
+        let key = format!(r"Software\GlintTest\clouds-{}", std::process::id());
+        let accounts = [
+            ("Business1", Some(r"C:\Users\me\OneDrive - Contoso")),
+            // Signed out again.
+            ("Business2", None),
+            ("Personal", Some(r"C:\Users\me\OneDrive")),
+        ];
+        for (id, folder) in accounts {
+            let account = CURRENT_USER.create(format!(r"{key}\{id}")).unwrap();
+            if let Some(folder) = folder {
+                account.set_string("UserFolder", folder).unwrap();
+            }
+        }
+        let found = accounts_in(&key);
+        CURRENT_USER.remove_tree(&key).unwrap();
+        assert_eq!(
+            found,
+            [
+                cloud("OneDrive - Contoso", r"C:\Users\me\OneDrive - Contoso"),
+                cloud("OneDrive", r"C:\Users\me\OneDrive")
+            ]
+        );
+        assert_eq!(accounts_in(&key), []);
+    }
+
+    #[test]
     fn google_drives_streaming_folders_are_read_from_its_preferences() {
         let preferences = r#"{"per_account_preferences":[
             {"key":"1","value":{"mount_point_path":"C:\\Users\\me\\Transmissão no Google Drive"}},
@@ -325,5 +410,6 @@ mod tests {
         for cloud in crate::host::async_runtime::block_on(cloud_drives()).unwrap() {
             println!("{} at {}", cloud.name, cloud.path.display());
         }
+        println!("{:?}", crate::host::async_runtime::block_on(one_drive()).unwrap());
     }
 }

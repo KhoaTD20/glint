@@ -293,7 +293,7 @@ fn an_archive_that_was_extracted_leads_with_its_folder_and_says_so_in_its_head(c
         .collect();
     assert_eq!(
         rows,
-        ["Open", "Open extracted folder", "Extract here"],
+        ["Open", "Open extracted folder", "Extract Here"],
         "{:?}",
         labels(&nodes)
     );
@@ -413,7 +413,7 @@ fn a_zips_menu_leads_with_extract_here_and_leaves_its_own_rows_as_they_were(cx: 
         labels(&nodes)
     );
     assert!(
-        matches!(&nodes[4], Node::Item(e) if e.label == "Extract here"),
+        matches!(&nodes[4], Node::Item(e) if e.label == "Extract Here"),
         "{:?}",
         labels(&nodes)
     );

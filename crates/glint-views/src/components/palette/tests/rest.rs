@@ -8,7 +8,7 @@ use super::super::commands::{
 use crate::actions as keys;
 use crate::components::menus::MenuEvent;
 use crate::explorer::fake::file;
-use crate::explorer::{QuarterTurn, TabId, UndoWhat, ViewMode};
+use crate::explorer::{ExtractTo, QuarterTurn, TabId, UndoWhat, ViewMode};
 use glint_model::entries::{FileEntry, SortKey};
 use glint_model::location::{Location, Place};
 use gpui_kit::Action;
@@ -314,8 +314,9 @@ fn extract_all_and_archive_properties_are_for_the_archive_shown() {
     });
     assert_eq!(
         menu_event(&inputs, "extract-all"),
-        MenuEvent::ExtractHere {
-            path: "C:\\a\\pack.zip".into()
+        MenuEvent::Extract {
+            path: "C:\\a\\pack.zip".into(),
+            to: ExtractTo::Folder
         }
     );
     assert_eq!(

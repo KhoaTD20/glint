@@ -2498,8 +2498,13 @@ msgid "Rename several, with find and replace"
 msgstr "重命名多个，带查找和替换"
 
 #: crates/glint-kit/src/actions.rs
-msgid "Extract the selected archives, each into a folder named after it"
-msgstr "解压选中的压缩包，每个解压到以其命名的文件夹"
+msgid "Extract Here: what is in the selected archives, next to them"
+msgstr "解压到这里：将选中压缩包的内容解压到其旁边"
+
+#: crates/glint-kit/src/actions.rs
+msgid ""
+"Extract Folder: the selected archives, each into a folder named after it"
+msgstr "解压到文件夹：选中的压缩包，每个解压到以其命名的文件夹"
 
 #: crates/glint-kit/src/actions.rs
 #: crates/glint-views/src/components/palette/commands/files.rs
@@ -8782,11 +8787,6 @@ msgid "Open as archive"
 msgstr "以压缩包方式打开"
 
 #: crates/glint-views/src/components/menus/item/more.rs
-#: crates/glint-views/src/components/menus/item/rows.rs
-msgid "Extract here"
-msgstr "解压到这里"
-
-#: crates/glint-views/src/components/menus/item/more.rs
 #: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Copy picture"
 msgstr "复制图片"
@@ -9097,6 +9097,14 @@ msgstr "只读：在压缩包内"
 msgid "Read-only: Windows keeps this folder closed"
 msgstr "只读：Windows 关闭了此文件夹"
 
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Extract Here"
+msgstr "解压到这里"
+
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Extract Folder"
+msgstr "解压到文件夹"
+
 #: crates/glint-views/src/components/menus/mod.rs
 msgid "Clean up works on folders on a disk"
 msgstr "清理仅适用于磁盘上的文件夹"
@@ -9215,6 +9223,10 @@ msgstr "调整窗格大小"
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Extract “{name}” here"
 msgstr "在此解压“{name}”"
+
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Extract “{name}” into a folder of its own"
+msgstr "将“{name}”解压到单独的文件夹"
 
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid ""
@@ -9551,6 +9563,12 @@ msgstr "编辑侧边栏"
 #: crates/glint-views/src/components/sidebar/interact.rs
 msgid "Add File Explorer's pins"
 msgstr "添加文件资源管理器中固定的文件夹"
+
+#: crates/glint-views/src/components/palette/commands/groups.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/sidebar/interact.rs
+msgid "Link OneDrive"
+msgstr "关联 OneDrive"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 #: crates/glint-views/src/components/plugin_pages.rs
@@ -12051,10 +12069,11 @@ msgstr "侧边栏中的云盘"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid ""
-"The folders of iCloud Drive, Google Drive and others on this PC, under This "
-"PC. A mirrored Google Drive is found only in your user folder"
+"The folders of OneDrive, Google Drive, iCloud Drive and others on this PC, "
+"under This PC. A mirrored Google Drive is found only in your user folder"
 msgstr ""
-"iCloud 云盘、Google Drive 等在此电脑上的文件夹，显示在“此电脑”下。镜像的 Google Drive 只在你的用户文件夹中查找"
+"OneDrive、Google Drive、iCloud 云盘等在此电脑上的文件夹，显示在“此电脑”下。镜像的 Google Drive "
+"只在你的用户文件夹中查找"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -12077,6 +12096,18 @@ msgstr "文件资源管理器中固定的文件夹"
 #: crates/glint-views/src/components/settings/files.rs
 msgid "Pins them in the sidebar as well, after your own"
 msgstr "也固定到侧边栏，排在你自己固定的之后"
+
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "OneDrive"
+msgstr "OneDrive"
+
+#: crates/glint-views/src/components/settings/files.rs
+msgid ""
+"Opens your OneDrive folder, which is in the sidebar too. If you haven't "
+"signed in yet, Microsoft's OneDrive asks for your account: Glint never sees "
+"the password"
+msgstr "打开你的 OneDrive 文件夹，它也显示在侧边栏中。如果尚未登录，微软的 OneDrive 会要求你输入帐户：Glint 永远看不到密码"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -14452,6 +14483,34 @@ msgstr "内存"
 #: crates/glint-views/src/components/sidebar/meters.rs
 msgid "VRAM"
 msgstr "显存"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Couldn't look for OneDrive"
+msgstr "无法查找 OneDrive"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid ""
+"Sign in to your Microsoft account in the window that OneDrive opens. Its "
+"folder then comes to the sidebar, under This PC."
+msgstr "在 OneDrive 打开的窗口中登录你的 Microsoft 帐户。之后它的文件夹会显示在侧边栏的“此电脑”下。"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Linking OneDrive"
+msgstr "正在关联 OneDrive"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid ""
+"Install Microsoft's OneDrive and sign in to it. Its folder then comes to the "
+"sidebar, under This PC."
+msgstr "安装微软的 OneDrive 并登录。之后它的文件夹会显示在侧边栏的“此电脑”下。"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "OneDrive isn't on this PC"
+msgstr "此电脑上没有 OneDrive"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Get OneDrive"
+msgstr "获取 OneDrive"
 
 #: crates/glint-views/src/components/sidebar/pins.rs
 msgid "Move to Quick access"
@@ -20880,12 +20939,16 @@ msgid "{n} others"
 msgstr "另外 {n} 个"
 
 #: crates/glint-views/src/notices.rs
+msgid "Extracted “{archive}” into “{folder}”"
+msgstr "已将“{archive}”解压到“{folder}”"
+
+#: crates/glint-views/src/notices.rs
 msgid "Extracted “{archive}” as “{folder}”"
 msgstr "已将“{archive}”解压为“{folder}”"
 
 #: crates/glint-views/src/notices.rs
-msgid "Extracted “{archive}” into “{folder}”"
-msgstr "已将“{archive}”解压到“{folder}”"
+msgid "Extracted {items} from “{archive}”"
+msgstr "已从“{archive}”解压 {items}"
 
 #: crates/glint-views/src/notices.rs
 msgid "Keeping “{name}” on this device"
@@ -21180,6 +21243,18 @@ msgstr "允许…"
 #: crates/glint-views/src/plugins/showing.rs
 msgid "The plugin “{name}” needs {engine}, which runs its code."
 msgstr "插件“{name}”需要 {engine} 来运行代码。"
+
+#~ msgid "Extract the selected archives, each into a folder named after it"
+#~ msgstr "解压选中的压缩包，每个解压到以其命名的文件夹"
+
+#~ msgid "Extract here"
+#~ msgstr "解压到这里"
+
+#~ msgid ""
+#~ "The folders of iCloud Drive, Google Drive and others on this PC, under "
+#~ "This PC. A mirrored Google Drive is found only in your user folder"
+#~ msgstr ""
+#~ "iCloud 云盘、Google Drive 等在此电脑上的文件夹，显示在“此电脑”下。镜像的 Google Drive 只在你的用户文件夹中查找"
 
 #~ msgid ""
 #~ "Folders and Win+E open here, other programs' Open and Save dialogs show "

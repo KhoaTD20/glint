@@ -4,8 +4,8 @@
 use super::super::commands::{Command, Inputs, Listing, Run, Selection, actions, actions_with, all, rank};
 use crate::actions as keys;
 use crate::components::menus::{CompressFormat, MenuEvent};
-use crate::explorer::JobKind;
 use crate::explorer::fake::{file, folder};
+use crate::explorer::{ExtractTo, JobKind};
 use crate::kit::prelude::IconName;
 use glint_core::openers::Opener;
 use glint_model::custom::{CustomCommand, Kinds, Scope};
@@ -268,8 +268,18 @@ fn an_archive_extracts_by_name_and_inside_one_nothing_is_compressed() {
     assert_eq!(extract.label.as_ref(), "Extract “bundle.zip” here");
     assert_eq!(
         menu_event(extract),
-        MenuEvent::ExtractHere {
-            path: path("bundle.zip").into()
+        MenuEvent::Extract {
+            path: path("bundle.zip").into(),
+            to: ExtractTo::Here
+        }
+    );
+    let folder = find(&commands, "extract-folder").expect("and into a folder");
+    assert_eq!(folder.label.as_ref(), "Extract “bundle.zip” into a folder of its own");
+    assert_eq!(
+        menu_event(folder),
+        MenuEvent::Extract {
+            path: path("bundle.zip").into(),
+            to: ExtractTo::Folder
         }
     );
     inputs.listing.in_archive = true;

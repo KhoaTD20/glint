@@ -20,8 +20,7 @@ use super::event::MenuEvent;
 use super::kinds::{can_backdrop, can_rotate, on_a_drive, on_disk, shared_by};
 use super::quick;
 use super::spec::{Command, Entry, Node, Task, separator, visible_items};
-use crate::explorer::is_disk_image;
-use crate::explorer::same_item;
+use crate::explorer::{ExtractTo, is_disk_image, same_item};
 use crate::kit::prelude::*;
 use crate::{notices, t};
 use glint_model::entries::{
@@ -341,6 +340,18 @@ fn is_program(name: &str) -> bool {
 
 fn entry_node(entry: Entry) -> Node {
     Node::Item(entry)
+}
+
+/// "Extract Here" and "Extract Folder" for the archive `entry`.
+fn extract_rows(entry: &FileEntry) -> [Entry; 2] {
+    let ask = |to| {
+        let path = entry.path.clone();
+        MenuEvent::Extract { path, to }
+    };
+    [
+        Entry::ask(t!("Extract Here"), IconName::ArchiveRestore, ask(ExtractTo::Here)),
+        Entry::ask(t!("Extract Folder"), IconName::FolderArchive, ask(ExtractTo::Folder)),
+    ]
 }
 
 /// The path of `entry` for the events, which carry paths as text.

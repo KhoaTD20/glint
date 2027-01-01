@@ -2624,8 +2624,13 @@ msgid "Rename several, with find and replace"
 msgstr "שינוי שם למספר פריטים עם חיפוש והחלפה"
 
 #: crates/glint-kit/src/actions.rs
-msgid "Extract the selected archives, each into a folder named after it"
-msgstr "חלץ את הארכיונים שנבחרו, כל אחד לתיקייה בשמו"
+msgid "Extract Here: what is in the selected archives, next to them"
+msgstr "חלץ לכאן: התוכן של הארכיונים שנבחרו, לצידם"
+
+#: crates/glint-kit/src/actions.rs
+msgid ""
+"Extract Folder: the selected archives, each into a folder named after it"
+msgstr "חלץ לתיקייה: הארכיונים שנבחרו, כל אחד לתיקייה בשמו"
 
 #: crates/glint-kit/src/actions.rs
 #: crates/glint-views/src/components/palette/commands/files.rs
@@ -9126,11 +9131,6 @@ msgid "Open as archive"
 msgstr "פתח כארכיון"
 
 #: crates/glint-views/src/components/menus/item/more.rs
-#: crates/glint-views/src/components/menus/item/rows.rs
-msgid "Extract here"
-msgstr "חלץ לכאן"
-
-#: crates/glint-views/src/components/menus/item/more.rs
 #: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Copy picture"
 msgstr "העתק תמונה"
@@ -9465,6 +9465,14 @@ msgstr "לקריאה בלבד: בתוך ארכיון"
 msgid "Read-only: Windows keeps this folder closed"
 msgstr "לקריאה בלבד: Windows שומרת תיקייה זו סגורה"
 
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Extract Here"
+msgstr "חלץ לכאן"
+
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Extract Folder"
+msgstr "חלץ לתיקייה"
+
 #: crates/glint-views/src/components/menus/mod.rs
 msgid "Clean up works on folders on a disk"
 msgstr "ניקוי פועל על תיקיות בדיסק בלבד"
@@ -9589,6 +9597,10 @@ msgstr "שינוי גודל החלוניות"
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Extract “{name}” here"
 msgstr "חלץ את \"{name}\" לכאן"
+
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Extract “{name}” into a folder of its own"
+msgstr "חלץ את \"{name}\" לתיקייה משלו"
 
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid ""
@@ -9927,6 +9939,12 @@ msgstr "ערוך את סרגל הצד"
 #: crates/glint-views/src/components/sidebar/interact.rs
 msgid "Add File Explorer's pins"
 msgstr "הוסף את המוצמדים מסייר הקבצים"
+
+#: crates/glint-views/src/components/palette/commands/groups.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/sidebar/interact.rs
+msgid "Link OneDrive"
+msgstr "קשר את OneDrive"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 #: crates/glint-views/src/components/plugin_pages.rs
@@ -12586,11 +12604,11 @@ msgstr "כונני ענן בסרגל הצד"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid ""
-"The folders of iCloud Drive, Google Drive and others on this PC, under This "
-"PC. A mirrored Google Drive is found only in your user folder"
+"The folders of OneDrive, Google Drive, iCloud Drive and others on this PC, "
+"under This PC. A mirrored Google Drive is found only in your user folder"
 msgstr ""
-"התיקיות של iCloud Drive, Google Drive ואחרים במחשב זה, תחת \"מחשב זה\". "
-"Google Drive במצב שיקוף נמצא רק בתיקיית המשתמש שלך"
+"התיקיות של OneDrive, Google Drive, iCloud Drive ואחרים במחשב זה, תחת \"מחשב "
+"זה\". Google Drive במצב שיקוף נמצא רק בתיקיית המשתמש שלך"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -12613,6 +12631,20 @@ msgstr "תיקיות שמוצמדות בסייר הקבצים"
 #: crates/glint-views/src/components/settings/files.rs
 msgid "Pins them in the sidebar as well, after your own"
 msgstr "מצמיד אותן גם לסרגל הצד, אחרי אלה שלך"
+
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "OneDrive"
+msgstr "OneDrive"
+
+#: crates/glint-views/src/components/settings/files.rs
+msgid ""
+"Opens your OneDrive folder, which is in the sidebar too. If you haven't "
+"signed in yet, Microsoft's OneDrive asks for your account: Glint never sees "
+"the password"
+msgstr ""
+"פותח את תיקיית OneDrive שלך, שנמצאת גם בסרגל הצד. אם עדיין לא נכנסת, "
+"OneDrive של Microsoft יבקש את החשבון שלך: Glint אף פעם לא רואה את הסיסמה"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -15127,6 +15159,38 @@ msgstr "RAM"
 #: crates/glint-views/src/components/sidebar/meters.rs
 msgid "VRAM"
 msgstr "VRAM"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Couldn't look for OneDrive"
+msgstr "לא ניתן לחפש את OneDrive"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid ""
+"Sign in to your Microsoft account in the window that OneDrive opens. Its "
+"folder then comes to the sidebar, under This PC."
+msgstr ""
+"היכנס לחשבון Microsoft שלך בחלון ש-OneDrive פותח. לאחר מכן התיקייה שלו תופיע "
+"בסרגל הצד, תחת \"מחשב זה\"."
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Linking OneDrive"
+msgstr "מקשר את OneDrive"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid ""
+"Install Microsoft's OneDrive and sign in to it. Its folder then comes to the "
+"sidebar, under This PC."
+msgstr ""
+"התקן את OneDrive של Microsoft והיכנס אליו. לאחר מכן התיקייה שלו תופיע בסרגל "
+"הצד, תחת \"מחשב זה\"."
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "OneDrive isn't on this PC"
+msgstr "OneDrive אינו במחשב זה"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Get OneDrive"
+msgstr "הורד את OneDrive"
 
 #: crates/glint-views/src/components/sidebar/pins.rs
 msgid "Move to Quick access"
@@ -22260,12 +22324,16 @@ msgid "{n} others"
 msgstr "עוד {n}"
 
 #: crates/glint-views/src/notices.rs
+msgid "Extracted “{archive}” into “{folder}”"
+msgstr "חולץ \"{archive}\" אל \"{folder}\""
+
+#: crates/glint-views/src/notices.rs
 msgid "Extracted “{archive}” as “{folder}”"
 msgstr "חולץ \"{archive}\" בשם \"{folder}\""
 
 #: crates/glint-views/src/notices.rs
-msgid "Extracted “{archive}” into “{folder}”"
-msgstr "חולץ \"{archive}\" אל \"{folder}\""
+msgid "Extracted {items} from “{archive}”"
+msgstr "חולצו {items} מתוך \"{archive}\""
 
 #: crates/glint-views/src/notices.rs
 msgid "Keeping “{name}” on this device"
@@ -22594,6 +22662,19 @@ msgstr "אפשר…"
 #: crates/glint-views/src/plugins/showing.rs
 msgid "The plugin “{name}” needs {engine}, which runs its code."
 msgstr "התוסף \"{name}\" צריך את {engine}, שמריץ את הקוד שלו."
+
+#~ msgid "Extract the selected archives, each into a folder named after it"
+#~ msgstr "חלץ את הארכיונים שנבחרו, כל אחד לתיקייה בשמו"
+
+#~ msgid "Extract here"
+#~ msgstr "חלץ לכאן"
+
+#~ msgid ""
+#~ "The folders of iCloud Drive, Google Drive and others on this PC, under "
+#~ "This PC. A mirrored Google Drive is found only in your user folder"
+#~ msgstr ""
+#~ "התיקיות של iCloud Drive, Google Drive ואחרים במחשב זה, תחת \"מחשב זה\". "
+#~ "Google Drive במצב שיקוף נמצא רק בתיקיית המשתמש שלך"
 
 #~ msgid ""
 #~ "Folders and Win+E open here, other programs' Open and Save dialogs show "

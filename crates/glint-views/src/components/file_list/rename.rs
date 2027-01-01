@@ -56,6 +56,7 @@ pub fn ensure_bound(cx: &mut App) {
         KeyBinding::new("shift-delete", NoAction, Some("RenameBox > Input")),
         KeyBinding::new("ctrl-shift-z", RedoTyping, Some("RenameBox > Input")),
         KeyBinding::new("f3", NoAction, Some("RenameBox > Input")),
+        KeyBinding::new("shift-f3", NoAction, Some("RenameBox > Input")),
         KeyBinding::new("f4", NoAction, Some("RenameBox > Input")),
         KeyBinding::new("f5", NoAction, Some("RenameBox > Input")),
         KeyBinding::new("f6", NoAction, Some("RenameBox > Input")),

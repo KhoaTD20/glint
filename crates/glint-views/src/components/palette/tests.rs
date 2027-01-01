@@ -252,6 +252,7 @@ fn the_commands_of_a_normal_folder_keep_their_order() {
         "theme-studio",
         "edit-sidebar",
         "explorers-pins",
+        "link-onedrive",
         "shortcuts",
         "plugins",
         "make-plugin",

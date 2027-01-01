@@ -1,18 +1,18 @@
-//! Archives, disk images and previous versions: Compress to, Pack archive, Extract here, copying out of an archive
-//! (the other pane, the clipboard, a drag), opening a file from an archive, mounting a disc image and opening a
-//! previous version. Each operation is a task that asks the [`Source`]. The heavy part is glint-core's, in a lane per
-//! job (the tab's for what goes out of an archive, one of its own otherwise), and the UI thread only awaits. Only
-//! Compress refuses items in an archive or a closed folder before it starts, with the matching
-//! [`Notice`](super::types::Notice), and the others leave that refusal to glint-core. Slow
-//! work tells the person through [`ExplorerEvent::Archive`]: a notice after 400 ms (500 ms for small jobs) with the
-//! percent and a Stop button ([`Explorer::stop_archive_work`]), the files core had to leave out, and a failure with its
-//! reason. The caller asks for Compress's password, starts the drag of extracted copies
+//! Archives, disk images and previous versions: Compress to, Pack archive, Extract Here and Extract Folder, copying out
+//! of an archive (the other pane, the clipboard, a drag), opening a file from an archive, mounting a disc image and
+//! opening a previous version. Each operation is a task that asks the [`Source`]. The heavy part is glint-core's, in a
+//! lane per job (the tab's for what goes out of an archive, one of its own otherwise), and the UI thread only awaits.
+//! Only Compress refuses items in an archive or a closed folder before it starts, with the matching
+//! [`Notice`](super::types::Notice), and the others leave that refusal to glint-core. Slow work tells the person
+//! through [`ExplorerEvent::Archive`]: a notice after 400 ms (500 ms for small jobs) with the percent and a Stop button
+//! ([`Explorer::stop_archive_work`]), the files core had to leave out, and a failure with its reason. The caller asks
+//! for Compress's password, starts the drag of extracted copies
 //! ([`start_drag_out`](crate::platform::dragdrop::start_drag_out)) and words the notices, and the doc of each method
 //! says what to do with its result.
 
 use super::archive_types::{
-    ArchiveFailure, ArchiveNotice, CompressFormat, Doing, OpenHow, ProgressSink, Promise, Skipped, SkippedVerb,
-    StageProgress, StagePurpose, Staged, Subject,
+    ArchiveFailure, ArchiveNotice, CompressFormat, Doing, ExtractTo, OpenHow, ProgressSink, Promise, Skipped,
+    SkippedVerb, StageProgress, StagePurpose, Staged, Subject,
 };
 use super::errors::ArchiveError;
 use super::model::Explorer;
@@ -23,7 +23,7 @@ use super::types::{ExplorerEvent, Handoff, NavOptions, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
 use glint_model::entries::{FileEntry, is_archive_file, is_archived, is_closed};
 use glint_model::location::Location;
-use glint_model::paths::{THIS_PC, base_name, into_text, parent_path, same_path, server_alone};
+use glint_model::paths::{THIS_PC, base_name, into_text, parent_path, server_alone};
 use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -499,13 +499,13 @@ impl Explorer {
         })
     }
 
-    /// Extract here: the archive file at `path` (on disk, not in another archive) into a new folder next to it, named
-    /// after it (Explorer's Extract All); a single compressed file (.gz…) comes out as the file itself. Ctrl+Z takes
-    /// it back. Shown selected where the archive is; elsewhere, and where the person has turned to another item meanwhile,
-    /// [`ArchiveNotice::Extracted`] offers to open it.
+    /// Extracts the archive file at `path` (on disk, not in another archive) next to it: what is in it there (Extract
+    /// Here), or into a new folder named after it (Extract Folder, Explorer's Extract All). Ctrl+Z takes it back. Shown
+    /// selected where the archive is; elsewhere, and where the person has turned to another item meanwhile,
+    /// [`ArchiveNotice::Extracted`] offers to show it.
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
-    pub fn extract_here(&mut self, path: &Path, cx: &mut Context<Self>) -> Task<()> {
-        let extracted = Self::extract_beside(self.active_tab_id(), path.to_path_buf(), Vec::new(), cx);
+    pub fn extract(&mut self, path: &Path, to: ExtractTo, cx: &mut Context<Self>) -> Task<()> {
+        let extracted = Self::extract_beside(self.active_tab_id(), path.to_path_buf(), to, Vec::new(), cx);
         cx.spawn(async move |_, _| {
             extracted.await.ok();
         })
@@ -527,11 +527,11 @@ impl Explorer {
         self.compress(paths, CompressFormat::Zip, None, cx)
     }
 
-    /// F3: every archive file of the selection by [`Explorer::extract_here`], one after the other, each into its own
-    /// folder. All that was made is selected at the end. One that fails says so and the next is extracted; Stop ends them
-    /// all. A selection with no archive on disk says so ([`ArchiveNotice::NoArchive`]).
+    /// F3 and Shift+F3: every archive file of the selection by [`Explorer::extract`], one after the other. All that was
+    /// made is selected at the end. One that fails says so and the next is extracted; Stop ends them all. A selection with
+    /// no archive on disk says so ([`ArchiveNotice::NoArchive`]).
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
-    pub fn extract_selected(&mut self, cx: &mut Context<Self>) -> Task<()> {
+    pub fn extract_selected(&mut self, to: ExtractTo, cx: &mut Context<Self>) -> Task<()> {
         let tab = self.active_tab_id();
         let chosen: Vec<FileEntry> = self
             .active_tab()
@@ -566,11 +566,11 @@ impl Explorer {
             for archive in archives {
                 let beside = made.iter().filter(|made| made.parent() == archive.parent());
                 let beside = beside.cloned().collect();
-                let Ok(extracted) = this.update(cx, |_, cx| Self::extract_beside(tab, archive, beside, cx)) else {
+                let Ok(extracted) = this.update(cx, |_, cx| Self::extract_beside(tab, archive, to, beside, cx)) else {
                     return;
                 };
                 match extracted.await {
-                    Ok(folder) => made.push(folder),
+                    Ok(out) => made.extend(out),
                     Err(ArchiveError::Cancelled) => return,
                     // It was told; the others may be well.
                     Err(_) => {}
@@ -579,14 +579,15 @@ impl Explorer {
         })
     }
 
-    /// Extracts the archive file at `path` as [`Explorer::extract_here`] says, for `tab`, and shows what it made
-    /// selected there, with what is in `beside`. Resolves the folder (or the one file) it made.
+    /// Extracts the archive file at `path` as [`Explorer::extract`] says, for `tab`, and shows what it made selected
+    /// there, with what is in `beside`. Resolves what it made.
     fn extract_beside(
         tab: TabId,
         path: PathBuf,
+        to: ExtractTo,
         beside: Vec<PathBuf>,
         cx: &mut Context<Self>,
-    ) -> Task<Result<PathBuf, ArchiveError>> {
+    ) -> Task<Result<Vec<PathBuf>, ArchiveError>> {
         let began = Instant::now();
         // The name is only shown.
         let name = into_text(path.file_name().unwrap_or_default());
@@ -600,17 +601,15 @@ impl Explorer {
                 Lane::Own,
                 SkippedVerb::Extracted,
                 ArchiveFailure::Extract(subject),
-                move |source, lane, sink| source.extract_here(&archive, lane, sink),
+                move |source, lane, sink| source.extract(&archive, to, lane, sink),
             )
             .await?;
-            // One file out of a .gz is shown where it is; a folder is opened.
-            let file = staged.paths.len() == 1 && staged.paths.first().is_some_and(|p| same_path(p, &staged.folder));
             // glint-core names what it made as text.
-            let folder = PathBuf::from(&staged.folder);
+            let made: Vec<PathBuf> = staged.paths.into_iter().map(PathBuf::from).collect();
             let reading = this.update(cx, |this, cx| {
-                this.remember_undo(UndoWhat::Extract(name), UndoAction::Recycle(vec![folder.clone()]), cx);
-                // The one just made comes first: the list goes to it.
-                let mut select = vec![folder.clone()];
+                this.remember_undo(UndoWhat::Extract(name), UndoAction::Recycle(made.clone()), cx);
+                // What was just made comes first: the list goes to it.
+                let mut select = made.clone();
                 select.extend(beside);
                 this.show_again(tab, path.parent()?, select, began, cx)
             });
@@ -618,29 +617,26 @@ impl Explorer {
                 reading.await;
             }
             this.update(cx, |this, cx| {
-                if !this.is_on(tab, &folder) {
-                    let (archive, folder) = (path, folder.clone());
-                    cx.emit(ExplorerEvent::Archive(ArchiveNotice::Extracted {
-                        archive,
-                        folder,
-                        file,
-                    }));
+                // The keyboard can be on another of the items selected, such as what came out of the archive before.
+                let chosen = this.tabs.get(&tab).map(|tab| &tab.selection);
+                if !chosen.is_some_and(|chosen| made.iter().any(|made| chosen.contains(made))) {
+                    let (archive, made) = (path, made.clone());
+                    cx.emit(ExplorerEvent::Archive(ArchiveNotice::Extracted { archive, made, to }));
                 }
             })
             .ok();
-            Ok(folder)
+            Ok(made)
         })
     }
 
-    /// The Open / Show button of [`ArchiveNotice::Extracted`]: opens the extracted `folder`, or shows a single
-    /// extracted file in its folder, selected. Resolves whether it opened.
+    /// The Open / Show button of [`ArchiveNotice::Extracted`]: opens the folder `made` of an archive, or shows what was
+    /// in the archive where it is, next to it, selected. Resolves whether it opened.
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
-    pub fn show_extracted(&mut self, folder: &Path, file: bool, cx: &mut Context<Self>) -> Task<bool> {
-        let location = Location::from_path(folder);
-        if file {
-            self.navigate_task(location.parent(), NavOptions::default().selecting(folder), cx)
-        } else {
-            self.navigate_task(location, NavOptions::default(), cx)
+    pub fn show_extracted(&mut self, made: &Path, to: ExtractTo, cx: &mut Context<Self>) -> Task<bool> {
+        let location = Location::from_path(made);
+        match to {
+            ExtractTo::Here => self.navigate_task(location.parent(), NavOptions::default().selecting(made), cx),
+            ExtractTo::Folder => self.navigate_task(location, NavOptions::default(), cx),
         }
     }
 }

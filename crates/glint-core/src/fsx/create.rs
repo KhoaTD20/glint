@@ -27,7 +27,7 @@ pub async fn create_entry(parent: String, name: String, item: NewItem) -> Result
     spawn_blocking(move || create_numbered(&parent, &name, item)).await?
 }
 
-/// What [`create_entry`] does, for Compress (a zip) and Extract here (a folder) too.
+/// What [`create_entry`] does, for Compress (a zip) and for what comes out of an archive too.
 ///
 /// # Errors
 ///

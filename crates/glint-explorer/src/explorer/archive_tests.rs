@@ -1,6 +1,7 @@
-//! Headless tests of the archive actions: Compress to, Extract here, copying out of archives (the other pane, the
-//! clipboard, a drag), opening a file from an archive, mounting an image and opening a previous version. They run
-//! on the fake disk behind the same `Source` the app uses for glint-core, with Arabic names where a name is shown.
+//! Headless tests of the archive actions: Compress to, Extract Here and Extract Folder, copying out of archives (the
+//! other pane, the clipboard, a drag), opening a file from an archive, mounting an image and opening a previous
+//! version. They run on the fake disk behind the same `Source` the app uses for glint-core, with Arabic names where a
+//! name is shown.
 #![expect(clippy::disallowed_methods, reason = "tests check their own paths as text")]
 
 use super::errors::ArchiveError;
@@ -587,13 +588,16 @@ fn what_goes_out_of_an_archive_keeps_the_tabs_lane(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn extract_here_makes_a_folder_next_to_the_archive_selects_it_and_undo_recycles_it(cx: &mut TestAppContext) {
+fn extract_folder_makes_a_folder_next_to_the_archive_selects_it_and_undo_recycles_it(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let h = harness(cx);
     assert!(h.go(cx, "C:\\a"));
     h.disk.archive_contents(ARCHIVE, &[("ملف.txt", 20), ("b.txt", 5)]);
-    h.task(cx, |e, cx| e.extract_here(Path::new(ARCHIVE), cx));
-    assert_eq!(h.disk.extractions(), [(PathBuf::from(ARCHIVE), "tab1.1".to_string())]);
+    h.task(cx, |e, cx| e.extract(Path::new(ARCHIVE), ExtractTo::Folder, cx));
+    assert_eq!(
+        h.disk.extractions(),
+        [(PathBuf::from(ARCHIVE), ExtractTo::Folder, "tab1.1".to_string())]
+    );
     assert!(h.disk.exists("C:\\a\\أرشيف"), "named after the archive");
     assert!(h.disk.exists("C:\\a\\أرشيف\\ملف.txt"));
     assert_eq!(h.selected(cx), ["C:\\a\\أرشيف"]);
@@ -606,10 +610,60 @@ fn extract_here_makes_a_folder_next_to_the_archive_selects_it_and_undo_recycles_
     assert_eq!(h.disk.bin_names(), ["أرشيف"]);
 }
 
-/// F3: each archive of the selection into its own folder, all of them selected at the end; the rest of the selection is
+/// Extract Here: all that is in the archive goes next to it, numbered where a name is taken, and one undo takes all of it
+/// back.
+#[gpui_kit::test]
+fn extract_here_puts_what_is_in_the_archive_next_to_it_and_undo_recycles_all_of_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    h.disk.archive_contents(ARCHIVE, &[("one.txt", 20), ("new.txt", 5)]);
+    h.task(cx, |e, cx| e.extract(Path::new(ARCHIVE), ExtractTo::Here, cx));
+    assert!(!h.disk.exists("C:\\a\\أرشيف"), "no folder is made");
+    let mut selected = h.selected(cx);
+    selected.sort();
+    assert_eq!(selected, ["C:\\a\\new.txt", "C:\\a\\one (2).txt"]);
+    assert!(h.said().iter().all(|n| matches!(n, ArchiveNotice::Ended { .. })));
+
+    let (id, what) = h.next_undo(cx).expect("undo was remembered");
+    assert_eq!(what, UndoWhat::Extract("أرشيف.zip".into()));
+    h.task(cx, |e, cx| e.undo(Some(id), cx));
+    for made in ["C:\\a\\new.txt", "C:\\a\\one (2).txt"] {
+        assert!(!h.disk.exists(made), "{made}");
+    }
+    assert!(h.disk.exists("C:\\a\\one.txt"), "what was there before stays");
+}
+
+/// F3: what is in each archive of the selection goes next to them.
+#[gpui_kit::test]
+fn f3_extracts_every_archive_selected_next_to_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    h.disk.folder(
+        "C:\\b",
+        vec![file("C:\\b", "first.zip", 5000, 2), file("C:\\b", "second.7z", 5000, 3)],
+    );
+    h.disk.archive_contents("C:\\b\\first.zip", &[("b.txt", 5)]);
+    h.disk
+        .archive_contents("C:\\b\\second.7z", &[("c.txt", 7), ("d.txt", 7)]);
+    assert!(h.go(cx, "C:\\b"));
+    let rows = ["first.zip", "second.7z"].map(|name| format!("C:\\b\\{name}"));
+    h.run(cx, |e, cx| e.set_selection(&rows, None, None, cx));
+    h.task(cx, |e, cx| e.extract_selected(ExtractTo::Here, cx));
+    let mut selected = h.selected(cx);
+    selected.sort();
+    assert_eq!(selected, ["C:\\b\\b.txt", "C:\\b\\c.txt", "C:\\b\\d.txt"]);
+    assert!(!h.disk.exists("C:\\b\\first") && !h.disk.exists("C:\\b\\second"));
+    assert!(
+        h.said().iter().all(|n| matches!(n, ArchiveNotice::Ended { .. })),
+        "what is on screen isn't offered too"
+    );
+}
+
+/// Shift+F3: each archive of the selection into its own folder, all of them selected at the end; the rest of the selection is
 /// left alone.
 #[gpui_kit::test]
-fn f3_extracts_every_archive_selected_each_into_its_own_folder(cx: &mut TestAppContext) {
+fn shift_f3_extracts_every_archive_selected_each_into_its_own_folder(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let h = harness(cx);
     h.disk.folder(
@@ -625,14 +679,15 @@ fn f3_extracts_every_archive_selected_each_into_its_own_folder(cx: &mut TestAppC
     assert!(h.go(cx, "C:\\b"));
     let rows = ["b1.txt", "first.zip", "second.7z"].map(|name| format!("C:\\b\\{name}"));
     h.run(cx, |e, cx| e.set_selection(&rows, None, None, cx));
-    h.task(cx, Explorer::extract_selected);
-    let extracted: Vec<PathBuf> = h.disk.extractions().into_iter().map(|(path, _)| path).collect();
+    h.task(cx, |e, cx| e.extract_selected(ExtractTo::Folder, cx));
+    let extracted: Vec<PathBuf> = h.disk.extractions().into_iter().map(|(path, ..)| path).collect();
     assert_eq!(extracted.len(), 2, "{extracted:?}");
     assert!(h.disk.exists("C:\\b\\first\\b.txt"));
     assert!(h.disk.exists("C:\\b\\second\\c.txt"));
     let mut selected = h.selected(cx);
     selected.sort();
     assert_eq!(selected, ["C:\\b\\first", "C:\\b\\second"]);
+    assert!(h.said().iter().all(|n| matches!(n, ArchiveNotice::Ended { .. })));
 }
 
 /// An archive that can't be extracted says so, and the next one is extracted all the same.
@@ -654,7 +709,7 @@ fn f3_goes_on_after_an_archive_that_fails(cx: &mut TestAppContext) {
     h.disk.fail_archive_next("The archive is damaged");
     let rows = ["b1.txt", "first.zip", "second.7z"].map(|name| format!("C:\\b\\{name}"));
     h.run(cx, |e, cx| e.set_selection(&rows, None, None, cx));
-    h.task(cx, Explorer::extract_selected);
+    h.task(cx, |e, cx| e.extract_selected(ExtractTo::Folder, cx));
     let failed = h
         .said()
         .iter()
@@ -671,7 +726,7 @@ fn f3_without_an_archive_selected_says_to_select_one(cx: &mut TestAppContext) {
     let h = harness(cx);
     assert!(h.go(cx, "C:\\a"));
     h.run(cx, |e, cx| e.select_only(Some(Path::new("C:\\a\\one.txt")), cx));
-    h.task(cx, Explorer::extract_selected);
+    h.task(cx, |e, cx| e.extract_selected(ExtractTo::Folder, cx));
     assert_eq!(h.said(), [ArchiveNotice::NoArchive]);
     assert_eq!(h.disk.extractions(), Vec::new());
 }
@@ -696,7 +751,9 @@ fn extracting_a_single_compressed_file_shows_the_file_itself(cx: &mut TestAppCon
     let h = harness(cx);
     assert!(h.go(cx, "C:\\a"));
     h.disk.single_file_archive("C:\\a\\notes.txt.gz", "notes.txt");
-    h.task(cx, |e, cx| e.extract_here(Path::new("C:\\a\\notes.txt.gz"), cx));
+    h.task(cx, |e, cx| {
+        e.extract(Path::new("C:\\a\\notes.txt.gz"), ExtractTo::Here, cx)
+    });
     assert!(h.disk.exists("C:\\a\\notes.txt"));
     assert_eq!(h.selected(cx), ["C:\\a\\notes.txt"]);
     assert_eq!(
@@ -710,9 +767,11 @@ fn extracting_where_the_archive_is_not_shown_offers_to_open_the_result(cx: &mut 
     let _guard = testing::lock();
     let h = harness(cx);
     assert!(h.go(cx, "C:\\b"));
-    h.task(cx, |e, cx| e.extract_here(Path::new(ARCHIVE), cx));
+    h.task(cx, |e, cx| e.extract(Path::new(ARCHIVE), ExtractTo::Folder, cx));
     h.disk.single_file_archive("C:\\a\\notes.txt.gz", "notes.txt");
-    h.task(cx, |e, cx| e.extract_here(Path::new("C:\\a\\notes.txt.gz"), cx));
+    h.task(cx, |e, cx| {
+        e.extract(Path::new("C:\\a\\notes.txt.gz"), ExtractTo::Here, cx)
+    });
     assert_eq!(
         h.said()
             .into_iter()
@@ -721,22 +780,26 @@ fn extracting_where_the_archive_is_not_shown_offers_to_open_the_result(cx: &mut 
         [
             ArchiveNotice::Extracted {
                 archive: ARCHIVE.into(),
-                folder: "C:\\a\\أرشيف".into(),
-                file: false
+                made: vec!["C:\\a\\أرشيف".into()],
+                to: ExtractTo::Folder
             },
             ArchiveNotice::Extracted {
                 archive: "C:\\a\\notes.txt.gz".into(),
-                folder: "C:\\a\\notes.txt".into(),
-                file: true
+                made: vec!["C:\\a\\notes.txt".into()],
+                to: ExtractTo::Here
             },
         ]
     );
     assert_eq!(h.names(cx), ["b1.txt"], "the folder on screen is left alone");
 
     // Open opens the folder; Show shows the one file, selected, in its folder.
-    h.task(cx, |e, cx| e.show_extracted(Path::new("C:\\a\\أرشيف"), false, cx));
+    h.task(cx, |e, cx| {
+        e.show_extracted(Path::new("C:\\a\\أرشيف"), ExtractTo::Folder, cx)
+    });
     assert_eq!(h.read(cx, |e| e.current_location().text().into_owned()), "C:\\a\\أرشيف");
-    h.task(cx, |e, cx| e.show_extracted(Path::new("C:\\a\\notes.txt"), true, cx));
+    h.task(cx, |e, cx| {
+        e.show_extracted(Path::new("C:\\a\\notes.txt"), ExtractTo::Here, cx)
+    });
     assert_eq!(h.read(cx, |e| e.current_location().text().into_owned()), "C:\\a");
     assert_eq!(h.selected(cx), ["C:\\a\\notes.txt"]);
 }
@@ -747,7 +810,7 @@ fn a_failed_extraction_is_told_and_leaves_nothing_to_undo(cx: &mut TestAppContex
     let h = harness(cx);
     assert!(h.go(cx, "C:\\a"));
     h.disk.fail_archive_next("The archive is damaged");
-    h.task(cx, |e, cx| e.extract_here(Path::new(ARCHIVE), cx));
+    h.task(cx, |e, cx| e.extract(Path::new(ARCHIVE), ExtractTo::Folder, cx));
     assert!(h.said().contains(&ArchiveNotice::Failed {
         what: ArchiveFailure::Extract(Subject::One("أرشيف.zip".into())),
         message: "The archive is damaged".into(),
@@ -1372,7 +1435,9 @@ fn the_busy_count_includes_archive_work_so_an_update_waits_for_it(cx: &mut TestA
     let h = harness(cx);
     assert!(h.go(cx, "C:\\a"));
     let gate = h.disk.hold_stages();
-    let job = h.explorer.update(cx, |e, cx| e.extract_here(Path::new(ARCHIVE), cx));
+    let job = h
+        .explorer
+        .update(cx, |e, cx| e.extract(Path::new(ARCHIVE), ExtractTo::Folder, cx));
     cx.run_until_parked();
     assert_eq!(h.read(cx, Explorer::busy_count), 1);
     gate.close();

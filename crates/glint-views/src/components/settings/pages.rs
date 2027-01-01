@@ -952,6 +952,11 @@ pub const SEARCH: &[Entry] = &[
     ),
     entry(
         Page::Files,
+        glint_model::english!("OneDrive"),
+        "onedrive one drive link connect sign in account microsoft cloud sync sidebar",
+    ),
+    entry(
+        Page::Files,
         glint_model::english!("What the sidebar shows"),
         "hide show remove order reorder move edit customize sections quick access places recent gallery home desktop documents downloads pictures music videos drives network linux wsl recycle bin labels tags searches navigation pane workspaces connections plugins themes settings footer",
     ),

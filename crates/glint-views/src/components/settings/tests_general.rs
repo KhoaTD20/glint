@@ -150,21 +150,25 @@ fn the_sidebars_row_closes_settings_and_asks_for_the_edit(cx: &mut TestAppContex
 }
 
 #[gpui_kit::test]
-fn the_row_of_file_explorers_pins_closes_settings_and_asks_for_them(cx: &mut TestAppContext) {
+fn the_rows_of_file_explorers_pins_and_one_drive_close_settings_and_ask_for_them(cx: &mut TestAppContext) {
     let _guard = testing::lock();
-    let fake = Arc::new(Fake::new());
-    let (mut visual, view) = open_settings(cx, &fake, None);
-    let asked = std::rc::Rc::new(std::cell::Cell::new(false));
-    let hears = asked.clone();
-    visual.update(|_, cx| {
-        cx.on_action(move |_: &crate::actions::AddExplorersPins, _| hears.set(true));
-    });
-    go_to(&mut visual, "files");
-    reveal(&mut visual, &view, "settings-button-explorers-pins");
-    click(&mut visual, "settings-button-explorers-pins");
-    assert!(asked.get());
-    testing::settle_notifications(&mut visual);
-    assert!(!has(&mut visual, "Settings sections"), "the dialog has closed");
+    for button in ["explorers-pins", "link-onedrive"] {
+        let fake = Arc::new(Fake::new());
+        let (mut visual, view) = open_settings(cx, &fake, None);
+        let asked = std::rc::Rc::new(std::cell::Cell::new(""));
+        let [pins, one_drive] = [asked.clone(), asked.clone()];
+        visual.update(|_, cx| {
+            cx.on_action(move |_: &crate::actions::AddExplorersPins, _| pins.set("explorers-pins"));
+            cx.on_action(move |_: &crate::actions::LinkOneDrive, _| one_drive.set("link-onedrive"));
+        });
+        go_to(&mut visual, "files");
+        let id = format!("settings-button-{button}");
+        reveal(&mut visual, &view, &id);
+        click(&mut visual, &id);
+        assert_eq!(asked.get(), button);
+        testing::settle_notifications(&mut visual);
+        assert!(!has(&mut visual, "Settings sections"), "the dialog has closed");
+    }
 }
 
 #[gpui_kit::test]

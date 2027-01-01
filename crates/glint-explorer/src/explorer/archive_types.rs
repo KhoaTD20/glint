@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 /// Core's own types for what a staging, a compression or an extraction made, what it skipped, how far it has come,
 /// and what files are staged for.
-pub use glint_core::archive::{Skipped, StageProgress, StagePurpose, Staged};
+pub use glint_core::archive::{ExtractTo, Skipped, StageProgress, StagePurpose, Staged};
 
 /// Where a source reports progress to. Cheap to clone and safe to send from any thread: core's workers send.
 pub type ProgressSink = async_channel::Sender<StageProgress>;
@@ -68,7 +68,7 @@ pub enum Doing {
         /// The name of the archive it is added to.
         archive: String,
     },
-    /// `Extracting “{name}”`, or `Extracting {what}` for several (Extract here).
+    /// `Extracting “{name}”`, or `Extracting {what}` for several (Extract Here, Extract Folder).
     Extracting(Subject),
     /// `Extracting “{name}” from the archive`, or `Extracting {what} from the archive` for several (copying out of an
     /// archive: the other pane, the clipboard, a drag).
@@ -232,16 +232,17 @@ pub enum ArchiveNotice {
         /// Path of the archive it was added to.
         archive: PathBuf,
     },
-    /// Success: `Extracted “{name of archive}” {as|into} “{name of folder}”` (`as` when `file`, a single
-    /// compressed file written as the file itself) with a button `Show` (when `file`) or `Open`, which calls
-    /// [`Explorer::show_extracted`](super::Explorer::show_extracted) with `folder` and `file`.
+    /// Success: `Extracted “{name of archive}” into “{name of the folder}”` with a button `Open`, or, where what was in
+    /// it is next to it, `Extracted “{name of archive}” as “{name}”` (`Extracted {what} from “{name of archive}”` for
+    /// several) with a button `Show`. Either calls [`Explorer::show_extracted`](super::Explorer::show_extracted) with the
+    /// first of `made`.
     Extracted {
         /// Path of the archive that was extracted.
         archive: PathBuf,
-        /// The extracted folder, or the extracted file's path when `file` is true.
-        folder: PathBuf,
-        /// True when a single compressed file was written as the file itself.
-        file: bool,
+        /// What was made: the folder, or each item that was at the top of the archive.
+        made: Vec<PathBuf>,
+        /// Where to.
+        to: ExtractTo,
     },
     /// Message `Select an archive to extract`, description `A zip, 7z, rar or tar file, for example.`: nothing selected
     /// is an archive.

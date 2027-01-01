@@ -2638,8 +2638,14 @@ msgid "Rename several, with find and replace"
 msgstr "Bul ve değiştir ile toplu yeniden adlandır"
 
 #: crates/glint-kit/src/actions.rs
-msgid "Extract the selected archives, each into a folder named after it"
-msgstr "Seçili arşivleri, her birini kendi adını taşıyan bir klasöre çıkar"
+msgid "Extract Here: what is in the selected archives, next to them"
+msgstr "Buraya çıkar: seçili arşivlerin içindekiler, yanlarına"
+
+#: crates/glint-kit/src/actions.rs
+msgid ""
+"Extract Folder: the selected archives, each into a folder named after it"
+msgstr ""
+"Klasöre çıkar: seçili arşivler, her biri kendi adını taşıyan bir klasöre"
 
 #: crates/glint-kit/src/actions.rs
 #: crates/glint-views/src/components/palette/commands/files.rs
@@ -9120,11 +9126,6 @@ msgid "Open as archive"
 msgstr "Arşiv olarak aç"
 
 #: crates/glint-views/src/components/menus/item/more.rs
-#: crates/glint-views/src/components/menus/item/rows.rs
-msgid "Extract here"
-msgstr "Buraya çıkar"
-
-#: crates/glint-views/src/components/menus/item/more.rs
 #: crates/glint-views/src/components/preview/picture/tools.rs
 msgid "Copy picture"
 msgstr "Resmi kopyala"
@@ -9435,6 +9436,14 @@ msgstr "Salt okunur: bir arşivin içinde"
 msgid "Read-only: Windows keeps this folder closed"
 msgstr "Salt okunur: Windows bu klasörü kapalı tutar"
 
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Extract Here"
+msgstr "Buraya çıkar"
+
+#: crates/glint-views/src/components/menus/item.rs
+msgid "Extract Folder"
+msgstr "Klasöre çıkar"
+
 #: crates/glint-views/src/components/menus/mod.rs
 msgid "Clean up works on folders on a disk"
 msgstr "Temizleme işlemi diskteki klasörlerde çalışır"
@@ -9555,6 +9564,10 @@ msgstr "Bölmeleri yeniden boyutlandır"
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid "Extract “{name}” here"
 msgstr "“{name}”yi buraya çıkartın"
+
+#: crates/glint-views/src/components/palette/commands/files.rs
+msgid "Extract “{name}” into a folder of its own"
+msgstr "“{name}” arşivini kendi klasörüne çıkarın"
 
 #: crates/glint-views/src/components/palette/commands/files.rs
 msgid ""
@@ -9903,6 +9916,12 @@ msgstr "Kenar çubuğunu düzenle"
 #: crates/glint-views/src/components/sidebar/interact.rs
 msgid "Add File Explorer's pins"
 msgstr "Dosya Gezgini'nde sabitlenenleri ekle"
+
+#: crates/glint-views/src/components/palette/commands/groups.rs
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/sidebar/interact.rs
+msgid "Link OneDrive"
+msgstr "OneDrive'ı bağla"
 
 #: crates/glint-views/src/components/palette/commands/groups.rs
 #: crates/glint-views/src/components/plugin_pages.rs
@@ -12507,12 +12526,12 @@ msgstr "Kenar çubuğundaki bulut sürücüleri"
 
 #: crates/glint-views/src/components/settings/files.rs
 msgid ""
-"The folders of iCloud Drive, Google Drive and others on this PC, under This "
-"PC. A mirrored Google Drive is found only in your user folder"
+"The folders of OneDrive, Google Drive, iCloud Drive and others on this PC, "
+"under This PC. A mirrored Google Drive is found only in your user folder"
 msgstr ""
-"iCloud Drive, Google Drive ve diğerlerinin bu bilgisayardaki klasörleri, Bu "
-"bilgisayar altında. Yansıtılan Google Drive yalnızca kullanıcı klasörünüzde "
-"aranır"
+"OneDrive, Google Drive, iCloud Drive ve diğerlerinin bu bilgisayardaki "
+"klasörleri, Bu bilgisayar altında. Yansıtılan Google Drive yalnızca "
+"kullanıcı klasörünüzde aranır"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -12537,6 +12556,21 @@ msgstr "Dosya Gezgini'nde sabitlenen klasörler"
 #: crates/glint-views/src/components/settings/files.rs
 msgid "Pins them in the sidebar as well, after your own"
 msgstr "Onları kenar çubuğuna da, sizinkilerden sonra sabitler"
+
+#: crates/glint-views/src/components/settings/files.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "OneDrive"
+msgstr "OneDrive"
+
+#: crates/glint-views/src/components/settings/files.rs
+msgid ""
+"Opens your OneDrive folder, which is in the sidebar too. If you haven't "
+"signed in yet, Microsoft's OneDrive asks for your account: Glint never sees "
+"the password"
+msgstr ""
+"OneDrive klasörünüzü açar; klasör kenar çubuğunda da bulunur. Henüz oturum "
+"açmadıysanız Microsoft'un OneDrive'ı hesabınızı sorar: Glint parolayı hiçbir "
+"zaman görmez"
 
 #: crates/glint-views/src/components/settings/files.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -15036,6 +15070,38 @@ msgstr "RAM"
 #: crates/glint-views/src/components/sidebar/meters.rs
 msgid "VRAM"
 msgstr "VRAM"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Couldn't look for OneDrive"
+msgstr "OneDrive aranamadı"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid ""
+"Sign in to your Microsoft account in the window that OneDrive opens. Its "
+"folder then comes to the sidebar, under This PC."
+msgstr ""
+"OneDrive'ın açtığı pencerede Microsoft hesabınızla oturum açın. Ardından "
+"klasörü kenar çubuğunda, Bu bilgisayar altında görünür."
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Linking OneDrive"
+msgstr "OneDrive bağlanıyor"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid ""
+"Install Microsoft's OneDrive and sign in to it. Its folder then comes to the "
+"sidebar, under This PC."
+msgstr ""
+"Microsoft'un OneDrive'ını yükleyin ve oturum açın. Ardından klasörü kenar "
+"çubuğunda, Bu bilgisayar altında görünür."
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "OneDrive isn't on this PC"
+msgstr "OneDrive bu bilgisayarda yok"
+
+#: crates/glint-views/src/components/sidebar/one_drive.rs
+msgid "Get OneDrive"
+msgstr "OneDrive'ı edinin"
 
 #: crates/glint-views/src/components/sidebar/pins.rs
 msgid "Move to Quick access"
@@ -21657,12 +21723,16 @@ msgid "{n} others"
 msgstr "{n} diğer"
 
 #: crates/glint-views/src/notices.rs
+msgid "Extracted “{archive}” into “{folder}”"
+msgstr "“{archive}” “{folder}” klasörüne çıkarıldı"
+
+#: crates/glint-views/src/notices.rs
 msgid "Extracted “{archive}” as “{folder}”"
 msgstr "“{archive}”, “{folder}” olarak çıkarıldı"
 
 #: crates/glint-views/src/notices.rs
-msgid "Extracted “{archive}” into “{folder}”"
-msgstr "“{archive}” “{folder}” klasörüne çıkarıldı"
+msgid "Extracted {items} from “{archive}”"
+msgstr "“{archive}” arşivinden {items} çıkarıldı"
 
 #: crates/glint-views/src/notices.rs
 msgid "Keeping “{name}” on this device"
@@ -21966,6 +22036,20 @@ msgstr "İzin ver…"
 msgid "The plugin “{name}” needs {engine}, which runs its code."
 msgstr ""
 "“{name}” eklentisi, kodunu çalıştıran {engine} programına ihtiyaç duyuyor."
+
+#~ msgid "Extract the selected archives, each into a folder named after it"
+#~ msgstr "Seçili arşivleri, her birini kendi adını taşıyan bir klasöre çıkar"
+
+#~ msgid "Extract here"
+#~ msgstr "Buraya çıkar"
+
+#~ msgid ""
+#~ "The folders of iCloud Drive, Google Drive and others on this PC, under "
+#~ "This PC. A mirrored Google Drive is found only in your user folder"
+#~ msgstr ""
+#~ "iCloud Drive, Google Drive ve diğerlerinin bu bilgisayardaki klasörleri, "
+#~ "Bu bilgisayar altında. Yansıtılan Google Drive yalnızca kullanıcı "
+#~ "klasörünüzde aranır"
 
 #~ msgid ""
 #~ "Folders and Win+E open here, other programs' Open and Save dialogs show "

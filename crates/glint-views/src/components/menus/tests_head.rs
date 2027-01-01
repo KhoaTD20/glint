@@ -6,6 +6,7 @@ use super::tests::{ctx, english, find, labels, text};
 use super::tests_keys::keys;
 use super::*;
 use crate::dialogs::cleanup;
+use crate::explorer::ExtractTo;
 use crate::explorer::fake::{file, folder};
 use glint_model::aware::{Algo, Inside, Media, Origin, Probed, Signer, Text, Verdict};
 use glint_model::entries::attr;
@@ -16,8 +17,9 @@ fn plain_item(label: &str, run: Run) -> Node {
 }
 
 fn extract() -> Run {
-    Run::Ask(MenuEvent::ExtractHere {
+    Run::Ask(MenuEvent::Extract {
         path: "C:\\x\\a.zip".into(),
+        to: ExtractTo::Here,
     })
 }
 
@@ -37,13 +39,13 @@ fn an_extra_row_comes_after_the_rows_the_menu_leads_with() {
     let menu = vec![
         plain_item("Open", Run::Command(Command::Open)),
         Node::Separator,
-        plain_item("Extract here", extract()),
+        plain_item("Extract Here", extract()),
     ];
     let head = head_of(&[text("tag.dat")], None, &Extras::default());
     let row = item::import_marks_row("C:\\x\\tag.dat", "tag.dat").expect("a marks file");
     assert_eq!(
         labels(&with_head(menu, head, vec![row])),
-        ["<tag.dat>", "Open", "Import marks…", "-", "Extract here"]
+        ["<tag.dat>", "Open", "Import marks…", "-", "Extract Here"]
     );
 }
 
@@ -438,7 +440,7 @@ fn an_archives_menu_has_open_extracted_folder_before_extract_here_only_once_it_w
             .position(|l| l == label)
             .unwrap_or_else(|| panic!("no {label:?} in {with:?}"))
     };
-    assert!(place("Open extracted folder") < place("Extract here"));
+    assert!(place("Open extracted folder") < place("Extract Here"));
     c.probed = Some(Probed {
         extracted: Some(None),
         ..Probed::default()

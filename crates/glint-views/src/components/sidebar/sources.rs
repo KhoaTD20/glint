@@ -4,7 +4,7 @@ use super::rows::tag_search;
 use super::tree::{SubfolderSource, core_subfolders};
 use crate::dialogs::action_run::CoreError;
 use crate::{core_bridge, t};
-use glint_core::fsx::CloudDrive;
+use glint_core::fsx::{CloudDrive, OneDrive};
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -43,6 +43,10 @@ pub(super) type TaggedSource =
 pub(super) type CloudsSource =
     Arc<dyn Fn() -> Pin<Box<dyn Future<Output = Result<Vec<CloudDrive>, CoreError>> + Send>> + Send + Sync>;
 
+/// What there is of OneDrive on this PC.
+pub(super) type OneDriveSource =
+    Arc<dyn Fn() -> Pin<Box<dyn Future<Output = Result<OneDrive, CoreError>> + Send>> + Send + Sync>;
+
 /// Opens files in a program, or in the one that a shortcut leads to, as a drop of them on it does.
 pub(super) type OpenInSource =
     Arc<dyn Fn(PathBuf, Vec<PathBuf>) -> Pin<Box<dyn Future<Output = Result<(), CoreError>> + Send>> + Send + Sync>;
@@ -72,6 +76,8 @@ pub struct Sources {
     pub tagged: TaggedSource,
     /// The cloud drives, asked for only while they are wanted in the sidebar.
     pub clouds: CloudsSource,
+    /// OneDrive, asked for only when somebody links it.
+    pub one_drive: OneDriveSource,
     /// Opens the files that are dropped on a pinned program in it.
     pub open_in: OpenInSource,
     /// Shows the window that a pinned program has already.
@@ -115,6 +121,7 @@ impl Sources {
             // Needs the app handle, which `Sidebar::new` gives it ([`Sources::core_tagged`]).
             tagged: Arc::new(|_| Box::pin(async { Err(CoreError::SearchNotReady) })),
             clouds: Arc::new(|| Box::pin(async { glint_core::fsx::cloud_drives().await.map_err(CoreError::failed) })),
+            one_drive: Arc::new(|| Box::pin(async { glint_core::fsx::one_drive().await.map_err(CoreError::failed) })),
             open_in: Arc::new(|program, files| {
                 Box::pin(async move {
                     let opened = glint_core::shell::drop_on(program, files).await;

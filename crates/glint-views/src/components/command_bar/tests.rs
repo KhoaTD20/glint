@@ -7,7 +7,7 @@ use crate::components::menus::Entry;
 use crate::components::shown::{Shown, shown_in};
 use crate::components::time_machine::{self, Source};
 use crate::explorer::fake::{FakeDisk, file, folder};
-use crate::explorer::{NavOptions, TabId};
+use crate::explorer::{ExtractTo, NavOptions, TabId};
 use crate::testing;
 use facts::SEARCHES;
 use glint_model::location::Location;
@@ -528,8 +528,11 @@ fn extract_all_extracts_the_archive_beside_itself(cx: &mut TestAppContext) {
         rig.cx.run_until_parked();
     }
     assert_eq!(
-        rig.disk.extractions().first().map(|(archive, _)| archive.clone()),
-        Some(PathBuf::from("C:\\Work\\pack.zip"))
+        rig.disk
+            .extractions()
+            .first()
+            .map(|(archive, to, _)| (archive.clone(), *to)),
+        Some((PathBuf::from("C:\\Work\\pack.zip"), ExtractTo::Folder))
     );
     testing::set_rtl(false);
 }

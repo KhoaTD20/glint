@@ -19,8 +19,8 @@ use crate::components::settings::{Backend as _, CoreBackend, Fut as SettingsFut,
 use crate::components::status_bar::index::IndexError;
 use crate::explorer::{
     self, ActionFailure, ActionNotice, ArchiveFailure, ArchiveNotice, Ask, BusyEvent, ClipboardMode, Doing, Explorer,
-    Failing, FindNotice, JobKind, MoveItem, NewItem, OpNotice, OtherPane, PinState, Promise, RecycleAsk, SkippedVerb,
-    Subject, Taken, UndoId, UndoWhat, Working,
+    ExtractTo, Failing, FindNotice, JobKind, MoveItem, NewItem, OpNotice, OtherPane, PinState, Promise, RecycleAsk,
+    SkippedVerb, Subject, Taken, UndoId, UndoWhat, Working,
 };
 use crate::kit::NotificationType;
 use crate::kit::prelude::*;
@@ -30,7 +30,7 @@ use glint_model::format::{format_count, plural, plural_sentence};
 use glint_model::num::usize_from_u64;
 use glint_model::paths::{base_name, into_text};
 use std::ffi::OsStr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -806,7 +806,7 @@ pub fn archive(notice: &ArchiveNotice, window: &mut Window, cx: &mut App) {
         ArchiveNotice::Added { what, archive } => {
             window.push_notification(Notification::success(added(what, archive)), cx);
         }
-        ArchiveNotice::Extracted { archive, folder, file } => extracted(archive, folder, *file, window, cx),
+        ArchiveNotice::Extracted { archive, made, to } => extracted(archive, made, *to, window, cx),
         ArchiveNotice::NoArchive => window.push_notification(
             Notification::info(t!("A zip, 7z, rar or tar file, for example."))
                 .title(t!("Select an archive to extract"))
@@ -871,30 +871,38 @@ fn listed(names: &[String], more: usize) -> String {
     i18n::list(&listed)
 }
 
-/// What an extraction made: "Extracted “a.zip” into “a”", with a button that shows or opens the result.
-fn extracted(archive: &Path, folder: &Path, file: bool, window: &mut Window, cx: &mut App) {
-    let message = if file {
-        t!(
-            "Extracted “{archive}” as “{folder}”",
-            archive = name_of(archive),
-            folder = name_of(folder)
-        )
-    } else {
-        t!(
+/// What an extraction `made`: "Extracted “a.zip” into “a”", with a button that shows or opens the result.
+fn extracted(archive: &Path, made: &[PathBuf], to: ExtractTo, window: &mut Window, cx: &mut App) {
+    let Some(first) = made.first() else { return };
+    let message = match (to, made.len()) {
+        (ExtractTo::Folder, _) => t!(
             "Extracted “{archive}” into “{folder}”",
             archive = name_of(archive),
-            folder = name_of(folder)
-        )
+            folder = name_of(first)
+        ),
+        (ExtractTo::Here, 1) => t!(
+            "Extracted “{archive}” as “{folder}”",
+            archive = name_of(archive),
+            folder = name_of(first)
+        ),
+        (ExtractTo::Here, count) => t!(
+            "Extracted {items} from “{archive}”",
+            items = items(count),
+            archive = name_of(archive)
+        ),
     };
-    let folder = folder.to_path_buf();
+    let first = first.clone();
     let note = Notification::success(message)
         .action(move |_, _, _| {
-            let folder = folder.clone();
+            let first = first.clone();
             Button::new("show-extracted")
-                .label(if file { t!("Show") } else { t!("Open") })
+                .label(match to {
+                    ExtractTo::Here => t!("Show"),
+                    ExtractTo::Folder => t!("Open"),
+                })
                 .on_click(move |_, _, cx| {
-                    let folder = folder.clone();
-                    explorer::explorer(cx).update(cx, |e, cx| e.show_extracted(&folder, file, cx).detach());
+                    let first = first.clone();
+                    explorer::explorer(cx).update(cx, |e, cx| e.show_extracted(&first, to, cx).detach());
                 })
         })
         .hide_after(OFFER_FOR);

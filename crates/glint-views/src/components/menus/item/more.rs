@@ -1,9 +1,9 @@
 //! The rows of an item's More menu, and the rows that end the menu.
 
 use super::{
-    Command, Entry, Facts, IconName, MenuEvent, Node, Task, can_backdrop, closed_note, is_archive_file, is_browsable,
-    is_recycled, marks_menu, on_a_drive, open_in_menu, path_text, quick, read_only_note, separator, shared_note,
-    shell_menu_fits, t,
+    Command, Entry, Facts, IconName, MenuEvent, Node, Task, can_backdrop, closed_note, extract_rows, is_archive_file,
+    is_browsable, is_recycled, marks_menu, on_a_drive, open_in_menu, path_text, quick, read_only_note, separator,
+    shared_note, shell_menu_fits, t,
 };
 use crate::components::menus::kinds::windows_reads;
 use crate::components::menus::{NoCleanup, why_not_clean_up};
@@ -65,14 +65,7 @@ impl Facts<'_> {
             ));
         }
         if let Some(e) = one.filter(|e| is_browsable(e) && !is_archive_file(e) && !fixed) {
-            more.push(Some(
-                Entry::ask(
-                    t!("Extract here"),
-                    IconName::ArchiveRestore,
-                    MenuEvent::ExtractHere { path: e.path.clone() },
-                )
-                .node(),
-            ));
+            more.extend(extract_rows(e).map(|row| Some(row.node())));
         }
         if let Some(e) = one.filter(|e| windows_reads(e)) {
             more.push(Some(

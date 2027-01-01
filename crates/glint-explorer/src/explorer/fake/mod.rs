@@ -3,7 +3,7 @@
 //! arrive out of order.
 
 use super::actions_types::{Measured, PinState, QuarterTurn};
-use super::archive_types::{OpenHow, StagePurpose};
+use super::archive_types::{ExtractTo, OpenHow, StagePurpose};
 use super::find_types::{FindOptions, Found, SearchIndex};
 use super::ops_types::{ClipboardFiles, FileOp, JobKind, NewKind};
 use super::source::{CompressRequest, Effect, Resolved};
@@ -250,7 +250,7 @@ struct ArchiveFake {
     compressions: Vec<(CompressRequest, String)>,
     /// Each Pack archive asked for: the paths, the archive and the lane.
     additions: Vec<(Vec<PathBuf>, PathBuf, String)>,
-    extractions: Vec<(PathBuf, String)>,
+    extractions: Vec<(PathBuf, ExtractTo, String)>,
     /// The lanes asked to stop.
     stopped: Vec<String>,
     unstaged: Vec<PathBuf>,

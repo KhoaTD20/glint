@@ -426,7 +426,8 @@ A tour of what Glint does. **Every feature, in detail: [docs/features.md](docs/f
 | `Ctrl+Z` | Undo the last copy, move, rename, delete, new item or batch rename |
 | `Ctrl+Y` / `Ctrl+Shift+Z` | Redo what Undo took back |
 | `Ctrl+Shift+N` | New folder |
-| `F3` | Extract the selected archives, each into a folder named after it |
+| `F3` | Extract Here: what is in the selected archives, next to them |
+| `Shift+F3` | Extract Folder: the selected archives, each into a folder named after it |
 | `F4` | Compress the selection to a zip file |
 | `F7` / `Ctrl+Shift+N` | New folder |
 | `F8` / `Delete` | Move the selection to the Recycle Bin |

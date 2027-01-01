@@ -73,7 +73,7 @@
 //! | `start.rs` | start-up, session, watches, hints |
 //! | `requested.rs` | folders a later launch hands over |
 //! | `archive_types.rs` | archives' types: [`CompressFormat`], [`Staged`], [`Doing`], [`ArchiveNotice`]… |
-//! | `archive.rs` | compress, extract here, copy out, drag out, open from an archive, mount, previous versions |
+//! | `archive.rs` | compress, extract, copy out, drag out, open from an archive, mount, previous versions |
 //! | `ops_types.rs` | file operations' types: [`FileOp`], [`OpNotice`], [`Ask`], [`Failing`]… |
 //! | `ops.rs` | copy, move, delete, drops, the busy toast |
 //! | `gone.rs` | what a move or a delete took, out of the lists at once, and back in with Undo |

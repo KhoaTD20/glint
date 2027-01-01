@@ -1,7 +1,7 @@
 //! [`CoreSource`] is the [`Source`] the app uses, which runs each call through glint-core on core's runtime.
 
 use super::actions_types::{Measured, PinState, QuarterTurn};
-use super::archive_types::{OpenHow, ProgressSink, Promise, StageProgress, StagePurpose, Staged};
+use super::archive_types::{ExtractTo, OpenHow, ProgressSink, Promise, StageProgress, StagePurpose, Staged};
 use super::errors::{
     AccessError, ArchiveError, ClipboardError, CreateError, EjectError, FileOpError, FindError, InsideError,
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
@@ -402,11 +402,18 @@ impl Source for CoreSource {
         Box::pin(async move { Ok(running.await??) })
     }
 
-    fn extract_here(&self, path: &Path, lane: &str, progress: ProgressSink) -> Fut<Result<Staged, ArchiveError>> {
+    fn extract(
+        &self,
+        path: &Path,
+        to: ExtractTo,
+        lane: &str,
+        progress: ProgressSink,
+    ) -> Fut<Result<Staged, ArchiveError>> {
         // Core's archive calls take paths as text.
         let path = into_text(path);
-        let running = async_runtime::spawn(glint_core::archive::archive_extract_here(
+        let running = async_runtime::spawn(glint_core::archive::archive_extract_beside(
             path,
+            to,
             lane.to_string(),
             progress_channel(progress),
         ));

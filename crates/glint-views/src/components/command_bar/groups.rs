@@ -10,6 +10,7 @@ use crate::components::basket_drawer::BasketDrawer;
 use crate::components::menus::MenuEvent;
 use crate::components::shown::choose_view;
 use crate::components::viz;
+use crate::explorer::ExtractTo;
 use crate::kit::prelude::*;
 use crate::theme::{self, Tokens};
 use crate::{actions, i18n, notices, t};
@@ -181,7 +182,8 @@ impl CommandBar {
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
                         let archive = archive.clone();
-                        this.explorer.update(cx, |e, cx| e.extract_here(&archive, cx).detach());
+                        this.explorer
+                            .update(cx, |e, cx| e.extract(&archive, ExtractTo::Folder, cx).detach());
                     }))
                     .into_any_element(),
                 );

@@ -3,7 +3,7 @@
 
 use super::event::{CloudPin, CompressFormat, MenuEvent};
 use super::spec::{Command, Entry, Node, Run, Task};
-use crate::explorer::{JobKind, QuarterTurn};
+use crate::explorer::{ExtractTo, JobKind, QuarterTurn};
 
 impl Run {
     /// A stable key for what choosing this does ("do:extract-here"), for the tests to find a row by whatever its
@@ -105,7 +105,10 @@ fn event_key(event: &MenuEvent) -> Option<String> {
         MenuEvent::PasteIntoEach { .. } => "do:paste-into-each",
         MenuEvent::PasteQueued { .. } => "do:paste-queued",
         MenuEvent::PasteAsLink { .. } => "do:paste-as-link",
-        MenuEvent::ExtractHere { .. } => "do:extract-here",
+        MenuEvent::Extract { to, .. } => match to {
+            ExtractTo::Here => "do:extract-here",
+            ExtractTo::Folder => "do:extract-folder",
+        },
         MenuEvent::Mount { .. } => "do:mount",
         MenuEvent::OpenWithItsApp { .. } => "do:open-with-its-app",
         MenuEvent::OpenWithEditor { .. } => "do:open-with-editor",

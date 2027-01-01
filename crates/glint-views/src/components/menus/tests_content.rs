@@ -4,8 +4,8 @@
 use super::tests::{an_archive, ctx, english, find, in_order, labels, submenu, text, with_attrs};
 use super::tests_keys::{keys, top_rows};
 use super::*;
-use crate::explorer::QuarterTurn;
 use crate::explorer::fake::{file_at, folder, path_with_unit};
+use crate::explorer::{ExtractTo, QuarterTurn};
 use glint_model::aware::{Inside, Probed};
 use glint_model::entries::attr;
 
@@ -229,7 +229,16 @@ fn an_archive_has_extract_here_right_after_open_and_its_app_after_that() {
     let _guard = english();
     let menu = item_menu(&[text("pack.zip")], &ctx());
     let rows = top(&menu);
-    assert_eq!(&rows[..4], ["Open", "Extract here", "Open with its app", "Quick Look"]);
+    assert_eq!(
+        &rows[..5],
+        [
+            "Open",
+            "Extract Here",
+            "Extract Folder",
+            "Open with its app",
+            "Quick Look"
+        ]
+    );
     // The tab and the app picker are one More away.
     let more = labels(submenu(&menu, "More"));
     assert!(more.contains(&"Open in new tab".to_string()) && more.contains(&"Open with…".to_string()));
@@ -240,7 +249,10 @@ fn an_archive_has_extract_here_right_after_open_and_its_app_after_that() {
         ..Probed::default()
     });
     let rows = top(&item_menu(&[text("pack.zip")], &c));
-    assert_eq!(&rows[..3], ["Open", "Open extracted folder", "Extract here"]);
+    assert_eq!(
+        &rows[..4],
+        ["Open", "Open extracted folder", "Extract Here", "Extract Folder"]
+    );
 }
 
 /// The row that runs Open, whatever its label.
@@ -391,6 +403,7 @@ fn nothing_the_old_menus_had_for_these_kinds_is_lost() {
             vec![text("pack.zip")],
             vec![
                 "do:extract-here",
+                "do:extract-folder",
                 "do:open-with-its-app",
                 "task:open-in-new-tabs",
                 "task:open-with",
@@ -573,10 +586,10 @@ fn the_rows_for_an_image_and_an_archive_carry_their_exact_paths() {
     assert_eq!(run(&menu, "Mount"), Some(Run::Ask(MenuEvent::Mount { path: image })));
     let zip = path_with_unit("C:\\x\\pack", 0xDC00, ".zip");
     let menu = item_menu(&[file_at(&zip, 100, 0)], &ctx());
-    assert_eq!(
-        run(&menu, "Extract here"),
-        Some(Run::Ask(MenuEvent::ExtractHere { path: zip }))
-    );
+    for (label, to) in [("Extract Here", ExtractTo::Here), ("Extract Folder", ExtractTo::Folder)] {
+        let path = zip.clone();
+        assert_eq!(run(&menu, label), Some(Run::Ask(MenuEvent::Extract { path, to })));
+    }
 }
 
 #[test]

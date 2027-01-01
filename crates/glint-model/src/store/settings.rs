@@ -508,11 +508,17 @@ pub struct TreeSettings {
     pub click_opens: bool,
 }
 
-/// The folders that cloud drives (iCloud Drive, Google Drive…) keep on this PC.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+/// The folders that cloud drives (OneDrive, Google Drive, iCloud Drive…) keep on this PC.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CloudSettings {
-    /// Whether they are in the sidebar, under This PC, off by default.
+    /// Whether they are in the sidebar, under This PC, on by default.
     pub in_sidebar: bool,
+}
+
+impl Default for CloudSettings {
+    fn default() -> Self {
+        Self { in_sidebar: true }
+    }
 }
 
 /// The room the sidebar takes from the files.
@@ -897,7 +903,7 @@ impl Settings {
             is_chosen(&self.sidebar_foot_order),
             self.rail.compact_footer,
             self.tree.click_opens,
-            self.clouds.in_sidebar,
+            !self.clouds.in_sidebar,
             self.rail.opens_on_hover,
             self.hides.head,
             self.hides.column_heads,
@@ -1002,7 +1008,7 @@ impl Serialize for Settings {
         write_chosen(&mut out, "sidebarOrder", &self.sidebar_order)?;
         write_chosen(&mut out, "sidebarFootOrder", &self.sidebar_foot_order)?;
         write_chosen(&mut out, "compactFooter", &self.rail.compact_footer)?;
-        write_chosen(&mut out, "sidebarClouds", &self.clouds.in_sidebar)?;
+        write_switched_off(&mut out, "sidebarClouds", self.clouds.in_sidebar)?;
         write_chosen(&mut out, "sidebarOpensOnHover", &self.rail.opens_on_hover)?;
         write_chosen(&mut out, "hideHead", &self.hides.head)?;
         write_chosen(&mut out, "hideColumnHeads", &self.hides.column_heads)?;

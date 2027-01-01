@@ -5,7 +5,7 @@ use super::*;
 use crate::components::preview::is_covered;
 use crate::components::sidebar::pins::MOST_AT_ONCE;
 use crate::explorer::fake::{FakeDisk, file, folder, path_with_unit};
-use crate::explorer::{self, NavOptions, NoAccess};
+use crate::explorer::{self, ExtractTo, NavOptions, NoAccess};
 use crate::t;
 use crate::{actions, testing};
 use glint_model::entries::{RawEntry, attr, with_details};
@@ -357,9 +357,9 @@ fn files_get_the_tools_that_read_them() {
     let disk_image = item_menu(&[text("os.iso")], &ctx());
     assert!(find(&disk_image, "Mount").is_some());
     let docx = item_menu(&[text("report.docx")], &ctx());
-    assert!(find(&docx, "Open as archive").is_some() && find(&docx, "Extract here").is_some());
+    assert!(find(&docx, "Open as archive").is_some() && find(&docx, "Extract Folder").is_some());
     let zip = item_menu(&[text("pack.zip")], &ctx());
-    for want in ["Open with its app", "Extract here", "Open in new tab"] {
+    for want in ["Open with its app", "Extract Here", "Extract Folder", "Open in new tab"] {
         assert!(find(&zip, want).is_some(), "{want}");
     }
     assert!(
@@ -2041,11 +2041,12 @@ fn a_menu_asks_the_window_for_what_it_cant_do_itself(cx: &mut TestAppContext) {
     let mut ui = open(cx, &disk(), "C:\\x");
     ui.select(&["C:\\x\\pack.zip"]);
     ui.open_menu(Some("C:\\x\\pack.zip"), Some(at(100., 10.)), false);
-    ui.click("Extract here");
+    ui.click("Extract Here");
     assert_eq!(
         ui.events(),
-        [MenuEvent::ExtractHere {
-            path: "C:\\x\\pack.zip".into()
+        [MenuEvent::Extract {
+            path: "C:\\x\\pack.zip".into(),
+            to: ExtractTo::Here
         }]
     );
 }
