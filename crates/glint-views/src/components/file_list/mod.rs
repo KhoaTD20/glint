@@ -159,6 +159,13 @@ struct Resize {
     now: Option<(Option<f32>, f32)>,
 }
 
+/// The widths of the columns beside the line being dragged, in pixels, while one is. Every list shows them: with two
+/// panes the columns of both move together.
+#[derive(Default)]
+struct DraggedWidths(Vec<(Column, f32)>);
+
+impl Global for DraggedWidths {}
+
 /// A press on a row of a selection of several: they stay selected until the button is released, so all of them can be
 /// dragged; released without a drag, the row alone is selected.
 struct Press {
@@ -732,16 +739,20 @@ impl FileList {
             cx.observe(&marks, |_, _, cx| cx.notify()),
             // Column widths and the text size are settings.
             cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
+            cx.observe_global::<DraggedWidths>(|_, cx| cx.notify()),
             // A click or a key in this list makes its pane the one the toolbar and the keys act on.
             cx.on_focus_in(focus, window, |this, _, cx| {
                 let pane = this.pane;
                 this.explorer.update(cx, |explorer, cx| explorer.focus_pane(pane, cx));
             }),
         ];
-        // The thumbnails shown are let go of when the list goes.
+        // The thumbnails shown are let go of when the list goes, and so is the edge held in it.
         let service = thumbs.clone();
-        subscriptions.push(cx.on_release(move |_, cx| {
+        subscriptions.push(cx.on_release(move |this, cx| {
             service.update(cx, |thumbs, cx| thumbs.release(viewer, cx));
+            if this.resizing.is_some() {
+                cx.set_global(DraggedWidths::default());
+            }
         }));
         subscriptions
     }

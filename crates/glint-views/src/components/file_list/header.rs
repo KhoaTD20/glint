@@ -1,7 +1,7 @@
 //! The list's header: a button per column that sorts by it, the edges that resize the columns, and the menu on a
 //! right-click.
 
-use super::{Added, FileList, FileListEvent, Frame, Resize, Source, TabView, Track, layout};
+use super::{Added, DraggedWidths, FileList, FileListEvent, Frame, Resize, Source, TabView, Track, layout};
 use crate::components::menus::{Entry, Glyph, MenuViewEvent, Node, OpenMenu, Opens, visible_items};
 use crate::dialogs::plugin::allow;
 use crate::kit::prelude::*;
@@ -273,17 +273,11 @@ impl FileList {
         cx.notify();
     }
 
-    /// A column's width now: being dragged, else as dragged before, else the usual one.
+    /// A column's width now: being dragged, here or in the other pane, else as dragged before, else the usual one.
     pub(super) fn column_width(&self, name: Column, window: &Window, cx: &App) -> Pixels {
-        if let Some(resize) = &self.resizing
-            && let Some((before, after)) = resize.now
-        {
-            if resize.after == name {
-                return px(after);
-            }
-            if let Some(before) = before.filter(|_| resize.before == Some(name)) {
-                return px(before);
-            }
+        let dragged = cx.try_global::<DraggedWidths>().map_or(&[][..], |dragged| &dragged.0);
+        if let Some((_, width)) = dragged.iter().find(|(column, _)| *column == name) {
+            return px(*width);
         }
         if let Some(width) = layout::saved_width(&state::settings(cx).columns, name) {
             return px(nearest_f32(width));
@@ -308,14 +302,17 @@ impl FileList {
             resize.from - x
         };
         let (before, after) = resize.start;
-        resize.now = Some(layout::drag_line(before, after, f32::from(travelled)));
-        cx.notify();
+        let (before, after) = layout::drag_line(before, after, f32::from(travelled));
+        resize.now = Some((before, after));
+        let widths = resize.before.zip(before).into_iter().chain([(resize.after, after)]);
+        cx.set_global(DraggedWidths(widths.collect()));
     }
 
     /// The edge is let go: the widths are kept, with the other settings.
     pub(super) fn end_resize(&mut self, cx: &mut Context<Self>) {
         let Some(resize) = self.resizing.take() else { return };
         if let Some((before, after)) = resize.now {
+            cx.set_global(DraggedWidths::default());
             state::update(cx, |settings| {
                 if let Some(column) = resize.before {
                     layout::set_saved_width(&mut settings.columns, column, before.map(f64::from));

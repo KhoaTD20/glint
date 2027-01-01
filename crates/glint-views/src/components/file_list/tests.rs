@@ -1589,6 +1589,90 @@ fn only_the_edge_that_is_held_answers_the_pointer(cx: &mut TestAppContext) {
     assert_eq!(rest(&mut ui, None), (true, false));
 }
 
+/// The lists of two panes beside each other.
+struct Two {
+    left: Entity<FileList>,
+    right: Entity<FileList>,
+}
+impl Render for Two {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        row()
+            .size_full()
+            .child(div().w(px(500.)).h_full().child(self.left.clone()))
+            .child(div().w(px(500.)).h_full().child(self.right.clone()))
+    }
+}
+
+/// A window with the lists of both panes, half of it each, on `C:\x` of [`small_disk`].
+fn open_two(cx: &mut TestAppContext) -> (VisualTestContext, Entity<Explorer>, Entity<Two>) {
+    let disk = small_disk();
+    cx.update(testing::init);
+    cx.update(|cx| explorer::init_with(cx, disk.source()));
+    let explorer = cx.update(|cx| explorer::explorer(cx));
+    let task = explorer.update(cx, |e, cx| {
+        e.navigate_task(Location::from_path("C:\\x"), NavOptions::default(), cx)
+    });
+    cx.foreground_executor().block_test(task);
+    explorer.update(cx, Explorer::toggle_dual);
+    let (mut visual, two) = testing::open_window(cx, |window, cx| {
+        let left = cx.new(|cx| FileList::new(0, window, cx));
+        let right = cx.new(|cx| FileList::new(1, window, cx));
+        cx.new(|_| Two { left, right })
+    });
+    visual.run_until_parked();
+    visual.update(TestWindowExt::render_frame);
+    (visual, explorer, two)
+}
+
+/// Both panes show the same widths, while the edge is dragged in one of them as well as after.
+#[gpui_kit::test]
+fn a_column_dragged_in_one_pane_is_as_wide_in_the_other_all_the_while(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, _, two) = open_two(cx);
+    let sizes = |visual: &mut VisualTestContext| {
+        visual.run_until_parked();
+        visual.update(|window, cx| {
+            window.render_frame(cx);
+            let cells = window.find_all("file-list-sort-Size");
+            cells
+                .iter()
+                .map(|cell| f32::from(cell.bounds().size.width))
+                .collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(sizes(&mut visual), [88., 88.]);
+    for pane in [0, 1] {
+        let edge = visual.update(|window, _| window.find_all("file-list-edge-size")[pane].bounds().center());
+        let start = sizes(&mut visual)[pane];
+        visual.simulate_mouse_down(edge, MouseButton::Left, Modifiers::default());
+        sizes(&mut visual);
+        for by in [20., 12.] {
+            let at = point(edge.x - px(by), edge.y);
+            visual.simulate_mouse_move(at, Some(MouseButton::Left), Modifiers::default());
+            assert_eq!(sizes(&mut visual), [start + by; 2], "held in pane {pane}");
+        }
+        assert_eq!(
+            visual.update(|_, cx| state::settings(cx).columns.size),
+            (pane == 1).then_some(f64::from(start)),
+            "kept once it is let go"
+        );
+        visual.simulate_mouse_up(edge, MouseButton::Left, Modifiers::default());
+        assert_eq!(sizes(&mut visual), [start + 12.; 2], "let go in pane {pane}");
+    }
+
+    // A list that goes out of sight while its edge is held lets go of it, and keeps the widths.
+    let edge = visual.update(|window, _| window.find_all("file-list-edge-size")[0].bounds().center());
+    visual.simulate_mouse_down(edge, MouseButton::Left, Modifiers::default());
+    sizes(&mut visual);
+    let at = point(edge.x + px(12.), edge.y);
+    visual.simulate_mouse_move(at, Some(MouseButton::Left), Modifiers::default());
+    let left = two.read_with(&visual, |two, _| two.left.clone());
+    left.update(&mut visual, FileList::pause);
+    assert_eq!(visual.update(|_, cx| state::settings(cx).columns.size), Some(100.));
+    visual.update(|_, cx| state::update(cx, |settings| settings.columns.size = None));
+    assert_eq!(sizes(&mut visual), [88., 88.], "nothing is held any more");
+}
+
 #[gpui_kit::test]
 fn a_narrow_list_leaves_columns_out_as_the_web_did(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -1831,35 +1915,8 @@ fn arabic_names_are_named_as_they_are_and_the_arabic_interface_mirrors(cx: &mut 
 
 #[gpui_kit::test]
 fn each_pane_has_its_own_list_and_a_click_in_one_makes_it_the_active_pane(cx: &mut TestAppContext) {
-    struct Two {
-        left: Entity<FileList>,
-        right: Entity<FileList>,
-    }
-    impl Render for Two {
-        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-            row()
-                .size_full()
-                .child(div().w(px(500.)).h_full().child(self.left.clone()))
-                .child(div().w(px(500.)).h_full().child(self.right.clone()))
-        }
-    }
     let _guard = testing::lock();
-    let disk = small_disk();
-    cx.update(testing::init);
-    cx.update(|cx| explorer::init_with(cx, disk.source()));
-    let explorer = cx.update(|cx| explorer::explorer(cx));
-    let task = explorer.update(cx, |e, cx| {
-        e.navigate_task(Location::from_path("C:\\x"), NavOptions::default(), cx)
-    });
-    cx.foreground_executor().block_test(task);
-    explorer.update(cx, Explorer::toggle_dual);
-    let (mut visual, _) = testing::open_window(cx, |window, cx| {
-        let left = cx.new(|cx| FileList::new(0, window, cx));
-        let right = cx.new(|cx| FileList::new(1, window, cx));
-        cx.new(|_| Two { left, right })
-    });
-    visual.run_until_parked();
-    visual.update(TestWindowExt::render_frame);
+    let (mut visual, explorer, _) = open_two(cx);
     assert_eq!(
         explorer.read_with(&visual, |e, _| e.active_pane()),
         1,

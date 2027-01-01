@@ -464,6 +464,35 @@ Add-Check 'dual-pane-compare' 'Ctrl+Shift+D shows two panes, Ctrl+F6 switches, C
     Assert-Eventually { @(Get-FileLists).Count -eq 1 } 'Ctrl+Shift+D closes the second pane'
 }
 
+Add-Check 'pane-columns' 'a column''s edge dragged in one of two panes takes the same edge of the other along while the button is held, from either pane, and a double-click puts both back' {
+    Send-Key 'ctrl+shift+d'
+    Assert-Eventually { @(Get-FileLists).Count -eq 2 } 'Ctrl+Shift+D shows two file lists'
+    Assert-Eventually { @(Find-Els -Type Separator -Name 'Size column width').Count -eq 2 } 'both have the Size column'
+    # Where the column starts in the left pane and in the right one.
+    $starts = { @(Find-Els -Type Separator -Name 'Size column width' | ForEach-Object { Get-Rect $_ } | Sort-Object { $_.L }) }
+    $before = & $starts
+    foreach ($pane in 0, 1) {
+        $r = (& $starts)[$pane]
+        $x = $r.L + [int]($r.W / 2)
+        $y = $r.T + [int]($r.H / 2)
+        Set-Foreground
+        try {
+            [GlintE2E.Win]::DragHold($x, $y, $x - 24, $y, 8, 20)
+            $held = & $starts
+        }
+        finally { [GlintE2E.Win]::ButtonUp($false) }
+        $moved = @(0, 1 | ForEach-Object { $before[$_].L - $held[$_].L })
+        Assert-True ($moved[0] -ge 15 -and [Math]::Abs($moved[0] - $moved[1]) -le 1) "held in pane $pane, both edges moved alike (by $($moved -join ' and ') pixels)"
+        Start-Sleep -Milliseconds 300
+        $kept = & $starts
+        Assert-Equal @($kept | ForEach-Object { $_.L }) @($held | ForEach-Object { $_.L }) 'and stay there once it is let go'
+        [GlintE2E.Win]::DoubleClick($x - 24, $y)
+        Assert-Eventually { (& $starts)[0].L -eq $before[0].L -and (& $starts)[1].L -eq $before[1].L } 'a double-click puts both back'
+    }
+    Send-Key 'ctrl+shift+d'
+    Assert-Eventually { @(Get-FileLists).Count -eq 1 } 'Ctrl+Shift+D closes the second pane'
+}
+
 Add-Check 'file-keys' 'F4 zips the selection, F3 extracts it into a folder named after the archive, F7 makes a folder, F5 copies to the other pane and F6 moves there' {
     Select-Row 'alpha.txt'
     Send-Key 'f4'

@@ -69,7 +69,8 @@ impl FileList {
     }
 
     /// Call when the list is swapped out (the tab went to the grid) but the entity is kept: its thumbnails are
-    /// let go of, and asked for again when it is drawn. Dropping the entity does the same.
+    /// let go of, and asked for again when it is drawn. Dropping the entity does the same. An edge between columns that is
+    /// held is let go too: the other lists follow it, and nothing would say here that the button was released.
     pub fn pause(&mut self, cx: &mut Context<Self>) {
         let id = cx.entity_id();
         self.thumbs.update(cx, |thumbs, cx| thumbs.release(id, cx));
@@ -78,5 +79,6 @@ impl FileList {
         self.marquee = None;
         self.autoscroll = None;
         self.tracking.set(false);
+        self.end_resize(cx);
     }
 }
