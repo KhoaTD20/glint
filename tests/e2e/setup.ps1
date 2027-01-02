@@ -87,9 +87,10 @@ function Assert-OpensInGlint {
     Assert-NoExplorer { Assert-Equal ([GlintE2E.Win]::Run($Target, $Verb, $Of)) 0 "Windows runs $called" } $Tab $called
 }
 
-# Waits for Glint to have what `$Open` opens in a tab called `$Tab`, while File Explorer opens no window.
+# Waits for Glint to have what `$Open` opens in a tab called `$Tab`, while File Explorer opens no window. With `$Twice` it is
+# opened once more when nothing came of the first time: Firefox passes over the first click after it came to the front.
 function Assert-NoExplorer {
-    param([scriptblock]$Open, [string]$Tab, [string]$Called)
+    param([scriptblock]$Open, [string]$Tab, [string]$Called, [switch]$Twice)
     $before = @([GlintE2E.Win]::WindowsOfClass('CabinetWClass') | ForEach-Object { $_.Handle })
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     & $Open
@@ -98,6 +99,11 @@ function Assert-NoExplorer {
     while ($clock.ElapsedMilliseconds -lt $(if ($there) { $there + 1500 } else { 20000 })) {
         $came += @([GlintE2E.Win]::WindowsOfClass('CabinetWClass') | Where-Object { $before -notcontains $_.Handle } | ForEach-Object { $_.Title })
         if (-not $there -and (Get-TabTitle) -like $Tab) { $there = $clock.ElapsedMilliseconds }
+        if ($Twice -and -not $there -and $clock.ElapsedMilliseconds -gt 8000) {
+            $Twice = $false
+            $script:Notes += "$Called`: nothing came of the first click"
+            & $Open
+        }
         Start-Sleep -Milliseconds 20
     }
     Assert-True ($there -gt 0) "$Called opens in Glint, in a tab called $Tab (it shows '$(Get-TabTitle)')"
@@ -154,8 +160,8 @@ function Assert-BrowserShows {
         $press = {
             param($Button)
             Assert-True ([GlintE2E.Win]::Focus($window.Handle)) 'the browser is in front'
-            # Firefox passes over a click in the first second after it came to the front.
-            Start-Sleep -Milliseconds 1500
+            [GlintE2E.Win]::MoveTo($Button.x, $Button.y)
+            Start-Sleep -Milliseconds 1200
             $under = [System.Windows.Automation.AutomationElement]::FromPoint((New-Object System.Windows.Point $Button.x, $Button.y)).Current
             Write-Log "  pressed in ${Kind}: $($under.ControlType.ProgrammaticName) '$($under.Name)' of $((Get-Process -Id $under.ProcessId).Name), at $($Button.x),$($Button.y)"
             [GlintE2E.Win]::Click($Button.x, $Button.y, $false)
@@ -166,13 +172,13 @@ function Assert-BrowserShows {
             Assert-Eventually { (Get-TabTitle) -eq 'Web' } 'Glint shows another folder' 10
         }
         & $elsewhere
-        Assert-NoExplorer { & $press $at } 'Downloads' "a download, shown by $Kind"
+        Assert-NoExplorer { & $press $at } 'Downloads' "a download, shown by $Kind" -Twice
         Assert-Eventually { Test-SelectedIs $file } "with $file selected" 10
         Assert-Eventually { @(Get-AppWindows | Where-Object { $_.Handle -eq [GlintE2E.Win]::Foreground() }).Count -gt 0 } 'and Glint is in front' 5
         Save-Picture "browser-$Kind"
         if ($at.PSObject.Properties['folder'] -and $at.folder) {
             & $elsewhere
-            Assert-NoExplorer { & $press $at.folder } 'Downloads' "the downloads folder, opened by $Kind"
+            Assert-NoExplorer { & $press $at.folder } 'Downloads' "the downloads folder, opened by $Kind" -Twice
         }
     }
     finally {
