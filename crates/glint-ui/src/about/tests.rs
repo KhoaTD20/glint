@@ -1,6 +1,6 @@
 //! Tests of Settings' About card: diagnostics, the settings file and updates.
 
-use super::About;
+use super::{About, version};
 use crate::components::settings::SettingsView;
 use crate::components::settings::tests::{
     Fake, click, frame, go_to, has, label_of, lock, open_settings, reveal, settings, settle,
@@ -155,6 +155,17 @@ fn about_copies_diagnostics_and_closes_settings_for_the_shortcuts_sheet(cx: &mut
     click(&mut visual, "settings-button-about-shortcuts");
     visual.run_until_parked();
     visual.update(|window, cx| assert!(!window.has_active_dialog(cx), "Settings goes first"));
+}
+
+/// The builds of a source with changes of its own all have one version, and are told apart by what the build says.
+#[test]
+fn the_version_says_which_build_it_is_where_that_is_known() {
+    let plain = version(None);
+    assert_eq!(version(Some("")), plain);
+    assert_eq!(
+        version(Some("2027-01-02 6396796")),
+        format!("{plain} (2027-01-02 6396796)")
+    );
 }
 
 /// A version's hint and its release notes are joined as the language joins facts on one line: the pseudo-language

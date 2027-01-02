@@ -54,7 +54,7 @@ impl About {
         let mut about = Self {
             backend,
             transfer,
-            version: env!("CARGO_PKG_VERSION").into(),
+            version: version(option_env!("GLINT_BUILD")),
             store,
             updater: None,
             watching: Keep::default(),
@@ -107,6 +107,16 @@ impl About {
     /// Closes Settings, which "sits above everything", and shows the shortcuts sheet.
     fn show_shortcuts(window: &mut Window, cx: &mut App) {
         crate::dialogs::hand_over(Box::new(actions::ShowShortcuts), window, cx);
+    }
+}
+
+/// The version, and which `build` of it this is where that is known. The setup programs of a source with changes of its
+/// own all have one version (.github/workflows/setup.yml), so only the build tells which of them is installed.
+fn version(build: Option<&str>) -> SharedString {
+    let version = env!("CARGO_PKG_VERSION");
+    match build {
+        Some(build) if !build.is_empty() => format!("{version} ({build})").into(),
+        _ => version.into(),
     }
 }
 
