@@ -170,7 +170,14 @@ function Assert-BrowserShows {
             Assert-Eventually { (Get-TabTitle) -eq 'Web' } 'Glint shows another folder' 10
         }
         & $elsewhere
-        Assert-NoExplorer { & $press $at } 'Downloads' "a download, shown by $Kind"
+        try { Assert-NoExplorer { & $press $at } 'Downloads' "a download, shown by $Kind" } catch {
+            Write-Log "  first: $($_.Exception.Message)"
+            Write-Log "  the file is there: $(Test-Path -LiteralPath $download); $((Get-Item -LiteralPath $download -ErrorAction SilentlyContinue).Length)"
+            try { Assert-NoExplorer { & $press $at } 'Downloads' 'pressed again' ; Write-Log '  second: PASS' } catch { Write-Log "  second: $($_.Exception.Message)" }
+            & $elsewhere
+            try { Assert-NoExplorer { [void][GlintE2E.Win]::ShowInFolder($download) } 'Downloads' 'asked by PowerShell'; Write-Log '  PowerShell: PASS' } catch { Write-Log "  PowerShell: $($_.Exception.Message)" }
+            throw 'as above'
+        }
         Assert-Eventually { Test-SelectedIs $file } "with $file selected" 10
         Assert-Eventually { @(Get-AppWindows | Where-Object { $_.Handle -eq [GlintE2E.Win]::Foreground() }).Count -gt 0 } 'and Glint is in front' 5
         Save-Picture "browser-$Kind"
