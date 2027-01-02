@@ -66,9 +66,12 @@ function Get-Standing {
 
 function Get-ExplorerWindows { return @([GlintE2E.Win]::WindowsOfClass('CabinetWClass') | Where-Object { $_.Visible }) }
 
-# The installed Glint, whose process a second start hands over to.
+# The installed Glint, whose process a second start hands over to. A second one may end while it is looked at, and then
+# doesn't say when it started.
 function Find-Glint {
-    $p = @(Get-Process -Name 'Glint' -ErrorAction SilentlyContinue | Sort-Object StartTime)
+    $p = @(Get-Process -Name 'Glint' -ErrorAction SilentlyContinue | ForEach-Object {
+            try { [pscustomobject]@{ Process = $_; Started = $_.StartTime } } catch { Write-Log "  a Glint ended meanwhile: $($_.Exception.Message)" }
+        } | Sort-Object Started | ForEach-Object { $_.Process })
     if ($p.Count -gt 0) { $script:E2E.Pid = $p[0].Id; $script:E2E.Process = $p[0] }
     return ($p.Count -gt 0)
 }
