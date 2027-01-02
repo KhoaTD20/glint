@@ -14,8 +14,7 @@ jobs:
       matrix:
         os: [windows-latest]
         kind: [probe2.ps1]
-        turn: [1, 2, 3]
-        build: ["53295737456"]
+        build: ["53300465887"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,11 +30,11 @@ jobs:
           UNUSED: "1"
         run: |
           $env:TEMP = $env:TMP = "$env:LOCALAPPDATA\Temp"
-          powershell -STA -NoProfile -ExecutionPolicy Bypass -File tests\e2e\${{ matrix.kind }} -Setup setup\Glint-setup.exe -Out trial -Only "install+question+browser-chrome+browser-edge+browser-firefox"
+          powershell -STA -NoProfile -ExecutionPolicy Bypass -File tests\e2e\${{ matrix.kind }} -Setup setup\Glint-setup.exe -Out trial -Only "install+question+fewer-rights"
           exit $LASTEXITCODE
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: trial-${{ matrix.turn }}-${{ matrix.kind }}-${{ matrix.build }}
+          name: trial-${{ matrix.kind }}-${{ matrix.build }}
           path: trial/
           retention-days: 3

@@ -57,10 +57,11 @@ function Get-Default {
     return "$value"
 }
 
-# What folders, drives and the rest open with, and Win+E, in one line to compare.
+# What folders, drives and the rest open with, Win+E, and what programs name, in one line to compare.
 function Get-Standing {
     $said = foreach ($name in $places.Keys) { "$name=" + (Get-Default $places[$name]) }
-    return (@($said) + ("Win+E=" + (Get-Default $winE))) -join '; '
+    $verbs = foreach ($verb in 'Directory\shell\open', 'Directory\shell\explore', 'Drive\shell\open', 'Folder\shell\explore') { "$verb=" + (Get-Default "$classes\$verb\command") }
+    return (@($said) + ("Win+E=" + (Get-Default $winE)) + @($verbs)) -join '; '
 }
 
 function Get-ExplorerWindows { return @([GlintE2E.Win]::WindowsOfClass('CabinetWClass') | Where-Object { $_.Visible }) }
@@ -78,17 +79,35 @@ function Save-Picture {
     if ($w) { [void][GlintE2E.Win]::Capture($w.Handle, (Join-Path $script:E2E.Results "$Name.png")) }
 }
 
-# Has Windows open `$Target` as a double-click does, and waits for Glint to have it in a tab called `$Tab`.
+# Has Windows open `$Target` as a double-click does, or by the verb a program names, of the class `$Of` when it names one
+# too, and waits for Glint to have it in a tab called `$Tab`. File Explorer opens no window, not even for a moment.
 function Assert-OpensInGlint {
-    param([string]$Target, [string]$Tab)
-    $before = @(Get-ExplorerWindows).Count
-    $start = New-Object System.Diagnostics.ProcessStartInfo $Target
-    $start.UseShellExecute = $true
-    [void][System.Diagnostics.Process]::Start($start)
-    Assert-Eventually { (Get-TabTitle) -like $Tab } "$Target opens in Glint, in a tab called $Tab" 20
-    # Time for one of its windows to come up beside it.
-    Start-Sleep -Seconds 1
-    Assert-Equal @(Get-ExplorerWindows).Count $before 'and File Explorer opens no window'
+    param([string]$Target, [string]$Tab, [string]$Verb = '', [string]$Of = '')
+    $called = (@($Target, $Verb, $Of) | Where-Object { $_ }) -join ', '
+    Assert-NoExplorer { Assert-Equal ([GlintE2E.Win]::Run($Target, $Verb, $Of)) 0 "Windows runs $called" } $Tab $called
+}
+
+# Waits for Glint to have what `$Open` opens in a tab called `$Tab`, while File Explorer opens no window. With `$Twice` it is
+# opened once more when nothing came of the first time: Firefox passes over the first click after it came to the front.
+function Assert-NoExplorer {
+    param([scriptblock]$Open, [string]$Tab, [string]$Called, [switch]$Twice)
+    $before = @([GlintE2E.Win]::WindowsOfClass('CabinetWClass') | ForEach-Object { $_.Handle })
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    & $Open
+    $there = 0; $came = @()
+    # Also for a moment after Glint has it, for one of File Explorer's to come up beside it.
+    while ($clock.ElapsedMilliseconds -lt $(if ($there) { $there + 1500 } else { 20000 })) {
+        $came += @([GlintE2E.Win]::WindowsOfClass('CabinetWClass') | Where-Object { $before -notcontains $_.Handle } | ForEach-Object { $_.Title })
+        if (-not $there -and (Get-TabTitle) -like $Tab) { $there = $clock.ElapsedMilliseconds }
+        if ($Twice -and -not $there -and $clock.ElapsedMilliseconds -gt 8000) {
+            $Twice = $false
+            $script:Notes += "$Called`: nothing came of the first click"
+            & $Open
+        }
+        Start-Sleep -Milliseconds 20
+    }
+    Assert-True ($there -gt 0) "$Called opens in Glint, in a tab called $Tab (it shows '$(Get-TabTitle)')"
+    Assert-Equal $came.Count 0 "and File Explorer opens no window ($(@($came | Select-Object -Unique) -join ', '))"
 }
 
 # The folder that files are shown in, and the name of one of them, with a letter that only Vietnamese has.
@@ -118,6 +137,55 @@ function Assert-ShownInGlint {
     Assert-Eventually { @(& $theirs).Count -eq 0 } 'and no window of File Explorer''s is left' 15
     Assert-Eventually { @(Get-AppWindows | Where-Object { $_.Handle -eq [GlintE2E.Win]::Foreground() }).Count -gt 0 } 'with Glint still in front' 5
     $script:Notes += "$Called`: in Glint after $there ms, File Explorer's window seen for about $seen ms"
+}
+
+# Downloads a file with a real browser (lib\browser.mjs), presses its button that shows the file in its folder, and in Edge
+# the one for the folder itself.
+function Assert-BrowserShows {
+    param([string]$Kind)
+    $file = [string][char]0x1EA2 + "nh $Kind.bin"
+    $download = Join-Path $env:USERPROFILE "Downloads\$file"
+    $work = Join-Path $env:TEMP "glint-trial-$Kind"
+    New-Item -ItemType Directory -Force -Path $work | Out-Null
+    $driver = Start-Process -FilePath (Get-Command node).Source -ArgumentList "`"$PSScriptRoot\lib\browser.mjs`" $Kind `"$work`" `"$file`"" -PassThru -WindowStyle Hidden
+    try {
+        Assert-Eventually { (Test-Path "$work\ready.json") -or (Test-Path "$work\failed.txt") } 'the browser has the file' 150
+        if (Test-Path "$work\failed.txt") {
+            [void][GlintE2E.Win]::CaptureScreen((Join-Path $script:E2E.Results "browser-$Kind.png"))
+            throw (Get-Content "$work\failed.txt" -Raw)
+        }
+        $at = Get-Content "$work\ready.json" -Raw | ConvertFrom-Json
+        $window = @([GlintE2E.Win]::TopWindows(0) | Where-Object { $_.Visible -and $_.Class -in 'Chrome_WidgetWin_1', 'MozillaWindowClass' -and ($_.Right - $_.Left) -gt 500 })[0]
+        Assert-True $window 'the browser has a window'
+        $press = {
+            param($Button)
+            Assert-True ([GlintE2E.Win]::Focus($window.Handle)) 'the browser is in front'
+            [GlintE2E.Win]::MoveTo($Button.x, $Button.y)
+            Start-Sleep -Milliseconds 1200
+            $under = [System.Windows.Automation.AutomationElement]::FromPoint((New-Object System.Windows.Point $Button.x, $Button.y)).Current
+            Write-Log "  pressed in ${Kind}: $($under.ControlType.ProgrammaticName) '$($under.Name)' of $((Get-Process -Id $under.ProcessId).Name), at $($Button.x),$($Button.y)"
+            [GlintE2E.Win]::Click($Button.x, $Button.y, $false)
+        }
+        $elsewhere = {
+            Set-Foreground
+            Open-Path "$env:SystemRoot\Web"
+            Assert-Eventually { (Get-TabTitle) -eq 'Web' } 'Glint shows another folder' 10
+        }
+        & $elsewhere
+        Assert-NoExplorer { & $press $at } 'Downloads' "a download, shown by $Kind" -Twice
+        Assert-Eventually { Test-SelectedIs $file } "with $file selected" 10
+        Assert-Eventually { @(Get-AppWindows | Where-Object { $_.Handle -eq [GlintE2E.Win]::Foreground() }).Count -gt 0 } 'and Glint is in front' 5
+        Save-Picture "browser-$Kind"
+        if ($at.PSObject.Properties['folder'] -and $at.folder) {
+            & $elsewhere
+            Assert-NoExplorer { & $press $at.folder } 'Downloads' "the downloads folder, opened by $Kind" -Twice
+        }
+    }
+    finally {
+        Set-Content -LiteralPath (Join-Path $work 'quit') -Value 'x'
+        if (-not $driver.WaitForExit(10000)) { $driver.Kill() }
+        Remove-Item -LiteralPath $download -ErrorAction SilentlyContinue
+    }
 }
 
 # Has `$Open` open a window of File Explorer's that stays there, seen, and closes it.
@@ -198,6 +266,15 @@ Add-Check 'drive' 'Windows opens a drive in Glint' { Assert-OpensInGlint 'C:\' '
 Add-Check 'this-pc' 'Windows opens This PC in Glint' { Assert-OpensInGlint "::$thisPc" 'This PC' }
 Add-Check 'recycle-bin' 'Windows opens the Recycle Bin in Glint' { Assert-OpensInGlint "::$recycleBin" 'Recycle Bin' }
 
+Add-Check 'named-verbs' 'so does a program that names how: to open it, to explore it, or that as any folder (Edge)' {
+    foreach ($way in @('open', ''), @('explore', ''), @('explore', 'Folder')) {
+        Open-Path "$env:SystemRoot\Web"
+        Assert-Eventually { (Get-TabTitle) -eq 'Web' } 'Glint shows another folder' 10
+        Assert-OpensInGlint "$env:SystemRoot\System32" 'System32' $way[0] $way[1]
+    }
+    Assert-OpensInGlint 'C:\' '*C:*' 'open'
+}
+
 Add-Check 'win-e' 'Win+E brings Glint, not File Explorer' {
     $before = @(Get-ExplorerWindows).Count
     $main = Get-MainWindow
@@ -242,6 +319,17 @@ Add-Check 'show-in-folder' 'so does one that asks Windows for it' {
     Assert-ShownInGlint { [void][GlintE2E.Win]::ShowInFolder($file) } 'glint-trial shown' 'a first.txt' 'SHOpenFolderAndSelectItems'
 }
 
+# This trial runs as administrator, and the Glint that it started with it; programs on a PC mostly don't.
+Add-Check 'fewer-rights' 'a Glint that runs as administrator takes folders from the programs that don''t' {
+    [void](Find-Glint)
+    $first = $script:E2E.Pid
+    foreach ($place in @('System32', 'Web')) {
+        Assert-NoExplorer { Assert-Equal ([GlintE2E.Win]::RunWithFewerRights("`"$exe`" `"$env:SystemRoot\$place`"")) 0 "Glint is run on $place" } $place "$place, from a program with fewer rights"
+        Assert-Eventually { @(Get-Process -Name 'Glint' -ErrorAction SilentlyContinue).Count -eq 1 } 'no second Glint is left running' 15
+        Assert-Equal @(Get-Process -Name 'Glint')[0].Id $first 'the one that ran has the folder'
+    }
+}
+
 Add-Check 'explorer-folder' 'a program that starts File Explorer on a folder, or on none, gets Glint' {
     Assert-ShownInGlint { Start-Process explorer.exe -ArgumentList "`"$env:SystemRoot\Web`"" } 'Web' '' 'explorer.exe with a folder'
     Assert-ShownInGlint { Start-Process explorer.exe } 'This PC' '' 'explorer.exe alone'
@@ -249,6 +337,10 @@ Add-Check 'explorer-folder' 'a program that starts File Explorer on a folder, or
 
 Add-Check 'explorer-stays' 'what Glint can''t show stays in File Explorer, and so does what Glint is told to open there' {
     Assert-StaysInExplorer { Start-Process "$env:SystemRoot\System32\control.exe" } 'Control Panel'
+    # Glint is asked first for these, and hands them on without getting them back.
+    $controlPanel = '::{26EE0668-A00A-44D7-9371-BEB064C98683}'
+    Assert-StaysInExplorer { [void][GlintE2E.Win]::Run($controlPanel, 'explore', 'Folder') } 'Control Panel, explored'
+    Assert-StaysInExplorer { Start-Process $exe -ArgumentList 'shell:Libraries' } 'the libraries, which Glint is started with'
     Set-Foreground
     Open-Path $shown
     Assert-Eventually { (Get-TabTitle) -eq 'glint-trial shown' } 'Glint shows a folder' 10
@@ -260,6 +352,19 @@ Add-Check 'explorer-stays' 'what Glint can''t show stays in File Explorer, and s
         Send-Key 'enter'
     } 'Open in File Explorer'
     Set-Foreground
+    Assert-StaysInExplorer {
+        Invoke-Click (Get-Row 'a first.txt') -Right
+        Assert-Eventually { Get-OpenMenu -Name 'Item menu' } 'a right-click on a file opens its menu'
+        Send-Text 'Show in File Explorer'
+        Start-Sleep -Milliseconds 800
+        Send-Key 'enter'
+    } 'Show in File Explorer'
+    Set-Foreground
+}
+
+# What a person does most often with a download. Each browser is a real one, clicked with the mouse.
+foreach ($browser in 'chrome', 'edge', 'firefox') {
+    Add-Check "browser-$browser" "a download is shown in Glint from the browser ($browser)" ([scriptblock]::Create("Assert-BrowserShows '$browser'"))
 }
 
 Add-Check 'meters' 'the sidebar says how busy the PC is' {
