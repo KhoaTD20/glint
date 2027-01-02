@@ -46,6 +46,8 @@ windows = { workspace = true, features = [
     # frames copied through a Direct3D 11 texture), files dropped on the window, and the start's timings. glint-ui
     # builds them already, so the build's features don't change.
     "Wdk_System_SystemServices",
+    # What a program was started with (process.rs).
+    "Wdk_System_Threading",
     "Win32_Graphics_Direct3D",
     "Win32_Graphics_Direct3D11",
     "Win32_Graphics_Dxgi",

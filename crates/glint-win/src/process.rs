@@ -1,6 +1,6 @@
 //! Processes: whether this one runs as administrator, the package it runs from, how long ago Windows made it and the
-//! memory it uses, the processes running and the program another runs, starting one in a folder, and waiting for one to
-//! end.
+//! memory it uses, the processes running, the program another runs and what it was started with, starting one in a
+//! folder, and waiting for one to end.
 
 use crate::error::{CallError, Named};
 use crate::sync::wait;
@@ -11,8 +11,10 @@ use std::os::windows::ffi::OsStringExt;
 use std::os::windows::io::{AsHandle, AsRawHandle, BorrowedHandle, FromRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use windows::Wdk::System::Threading::{NtQueryInformationProcess, ProcessCommandLineInformation};
 use windows::Win32::Foundation::{
     ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, ERROR_NO_MORE_FILES, ERROR_SUCCESS, FILETIME, HANDLE,
+    UNICODE_STRING,
 };
 use windows::Win32::Storage::Packaging::Appx::{GetCurrentPackageFamilyName, GetPackagePathByFullName};
 use windows::Win32::System::Diagnostics::ToolHelp::{
@@ -113,6 +115,42 @@ fn image_path_from(pid: u32, units: usize) -> Option<PathBuf> {
             Err(_) => return None,
         }
     }
+}
+
+/// The whole command line that process `pid` was started with, its program first. `None` when the process has ended or
+/// Windows won't say, as for one that runs with more rights than this one.
+#[must_use]
+pub fn command_line(pid: u32) -> Option<OsString> {
+    // SAFETY: no pointers. The handle it gives is owned below.
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
+    // SAFETY: a handle just opened, which nothing else owns or closes.
+    let process = unsafe { OwnedHandle::from_raw_handle(process.0) };
+    // The string's length is in 16 bits, so this has room for the longest with what tells of it. Of these words, as
+    // that has to be aligned as they are.
+    let mut told = vec![0u64; (size_of::<UNICODE_STRING>() + usize::from(u16::MAX)).div_ceil(size_of::<u64>()) + 1];
+    let size = u32::try_from(size_of_val(told.as_slice())).ok()?;
+    let mut written = 0;
+    // SAFETY: the handle is open until `process` is dropped, after the call; `told` has the `size` bytes that the call
+    // is told of, and both locals outlive it.
+    let status = unsafe {
+        NtQueryInformationProcess(
+            HANDLE(process.as_raw_handle()),
+            ProcessCommandLineInformation,
+            told.as_mut_ptr().cast(),
+            size,
+            &raw mut written,
+        )
+    };
+    status.ok().ok()?;
+    // SAFETY: the call succeeded, so `told` starts with this structure, and it is aligned for it.
+    let line = unsafe { told.as_ptr().cast::<UNICODE_STRING>().read() };
+    if line.Buffer.is_null() {
+        return None;
+    }
+    // SAFETY: the structure tells of a string that the call wrote after it in `told`, `Length` bytes long, which nothing
+    // writes to while it is read here.
+    let units = unsafe { std::slice::from_raw_parts(line.Buffer.0, usize::from(line.Length) / size_of::<u16>()) };
+    Some(OsString::from_wide(units))
 }
 
 /// A process that ran when [`running`] listed them.

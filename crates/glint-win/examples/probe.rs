@@ -16,6 +16,16 @@ fn at() -> u128 {
     SINCE.lock().unwrap().map_or(0, |s| s.elapsed().as_millis())
 }
 
+fn launchers() -> String {
+    let mut lines = Vec::new();
+    for process in glint_win::process::running().unwrap() {
+        if process.exe_file.to_string_lossy().eq_ignore_ascii_case("explorer.exe") {
+            lines.push(format!("{} of {}: {:?}", process.id, process.parent_id, glint_win::process::command_line(process.id)));
+        }
+    }
+    lines.join(" ;; ")
+}
+
 fn opened(window: Hwnd) {
     println!("{:>6} window {window:?} class {:?}", at(), window.class_name());
     if !window.class_name().to_string_lossy().contains("CabinetWClass") {
@@ -64,6 +74,18 @@ fn main() {
         println!("==== {what}: {args}, faded: {fade}");
         FADE.store(fade, Ordering::Relaxed);
         *SINCE.lock().unwrap() = Some(Instant::now());
+        std::thread::spawn(|| {
+            let mut last = String::new();
+            let start = Instant::now();
+            while start.elapsed() < Duration::from_secs(5) {
+                let now = launchers();
+                if now != last {
+                    println!("{:>6} explorers: {now}", at());
+                    last = now;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        });
         Command::new("explorer.exe").raw_arg(args).spawn().unwrap();
         std::thread::sleep(Duration::from_secs(6));
     };
