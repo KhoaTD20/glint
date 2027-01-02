@@ -2,10 +2,10 @@
 //!
 //! A folder that is opened by its default verb comes to Glint by the registry (`verbs.rs`). A program that starts
 //! `explorer.exe` itself asks the registry nothing: many chat programs and browsers show a file in its folder that way
-//! (`explorer.exe /select,…`), and so do the taskbar's button and a stick that is plugged in. Only the window that File Explorer then
-//! opens tells of it. So the main Glint hears each window that opens, and while folders open in Glint it makes one of
-//! File Explorer's invisible as it comes, reads where it is, opens that place itself, selects what is selected there
-//! and closes it.
+//! (`explorer.exe /select,…`), and so do the taskbar's button and a stick that is plugged in. Only the window that File
+//! Explorer then opens tells of it. So the main Glint hears each window that opens, and while folders open in Glint it
+//! makes one of File Explorer's invisible as it comes, reads where it is, opens that place itself, selects what is
+//! selected there and closes it.
 //!
 //! What Glint can't show stays File Explorer's, whose window is then seen again: Control Panel, libraries, a phone, a
 //! folder that won't open. So does a window that Glint itself asks File Explorer for ([`next_stays`]), and every one
