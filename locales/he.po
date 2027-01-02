@@ -13266,22 +13266,42 @@ msgstr ""
 "תוכנית ההתקנה של Glint, מתוך glint.rafd.tech, יכולה"
 
 #: crates/glint-views/src/components/settings/integration.rs
+msgid "Show File Explorer's windows in Glint"
+msgstr "הצג את חלונות סייר הקבצים ב-Glint"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"Some programs start File Explorer themselves to show you a file. While Glint "
+"is running, the folder opens here instead, with the file selected. Control "
+"Panel, libraries and phones stay in File Explorer."
+msgstr ""
+"יש תוכניות שמפעילות בעצמן את סייר הקבצים כדי להראות לך קובץ. בזמן ש-Glint "
+"פועל, התיקייה נפתחת כאן במקום זאת, כשהקובץ נבחר. לוח הבקרה, ספריות וטלפונים "
+"נשארים בסייר הקבצים."
+
+#. “Open folders in Glint by default” is the switch above this one.
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "It needs “Open folders in Glint by default”."
+msgstr "נדרשת האפשרות „פתח תיקיות ב-Glint כברירת מחדל”."
+
+#: crates/glint-views/src/components/settings/integration.rs
 msgid "Needs Glint installed with its setup program or Scoop"
 msgstr "דורש ש-Glint יותקן באמצעות תוכנית ההתקנה שלו או Scoop"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, "
-"other programs' Open and Save dialogs will show Glint, and Glint will start "
-"with Windows and wait in the tray. To go back to File Explorer at any time, "
-"turn off “Use Glint as the main file explorer” in Settings, under Windows. "
-"Uninstalling Glint gives everything back too."
+"Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, also "
+"when another program opens File Explorer for them. Other programs' Open and "
+"Save dialogs will show Glint, and Glint will start with Windows and wait in "
+"the tray. To go back to File Explorer at any time, turn off “Use Glint as "
+"the main file explorer” in Settings, under Windows. Uninstalling Glint gives "
+"everything back too."
 msgstr ""
-"תיקיות, כוננים, מחשב זה, סל המיחזור ו-Win+E ייפתחו ב-Glint, תיבות הדו-שיח "
-"לפתיחה ולשמירה של תוכניות אחרות יציגו את Glint, ו-Glint יופעל עם Windows "
-"וימתין במגש המערכת. כדי לחזור לסייר הקבצים בכל עת, כבה את „השתמש ב-Glint "
-"כסייר הקבצים הראשי” בהגדרות, תחת Windows. גם הסרת ההתקנה של Glint מחזירה "
-"הכול."
+"תיקיות, כוננים, מחשב זה, סל המיחזור ו-Win+E ייפתחו ב-Glint, גם כשתוכנית אחרת "
+"פותחת עבורם את סייר הקבצים. תיבות הדו-שיח לפתיחה ולשמירה של תוכניות אחרות "
+"יציגו את Glint, ו-Glint יופעל עם Windows וימתין במגש המערכת. כדי לחזור לסייר "
+"הקבצים בכל עת, כבה את „השתמש ב-Glint כסייר הקבצים הראשי” בהגדרות, תחת "
+"Windows. גם הסרת ההתקנה של Glint מחזירה הכול."
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Use Glint instead of File Explorer?"
@@ -13309,13 +13329,13 @@ msgstr "Glint הוא כעת סייר הקבצים הראשי"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Folders, drives, This PC, the Recycle Bin and Win+E open here, other "
-"programs' Open and Save dialogs show Glint, and Glint waits in the tray from "
-"when you sign in"
+"Folders, drives, This PC, the Recycle Bin and Win+E open here, also when "
+"another program opens File Explorer for them. Other programs' Open and Save "
+"dialogs show Glint, and Glint waits in the tray from when you sign in."
 msgstr ""
-"תיקיות, כוננים, מחשב זה, סל המיחזור ו-Win+E נפתחים כאן, תיבות הדו-שיח לפתיחה "
-"ולשמירה של תוכניות אחרות מציגות את Glint, ו-Glint ממתין במגש המערכת מרגע "
-"הכניסה לחשבון"
+"תיקיות, כוננים, מחשב זה, סל המיחזור ו-Win+E נפתחים כאן, גם כשתוכנית אחרת "
+"פותחת עבורם את סייר הקבצים. תיבות הדו-שיח לפתיחה ולשמירה של תוכניות אחרות "
+"מציגות את Glint, ו-Glint ממתין במגש המערכת מרגע הכניסה לחשבון."
 
 #. “Quick search” is the page of Settings with the switches “Keep running in the tray” and “Start with Windows”, which stay on.
 #: crates/glint-views/src/components/settings/integration.rs
@@ -13365,10 +13385,10 @@ msgstr ""
 "בתפריט הלחיצה הימנית של תיקיות, כוננים ושטח ריק בתיקייה (\"הצג אפשרויות "
 "נוספות\" ב-Windows 11)"
 
-#. under “Open in Glint from File Explorer”, about the switches “Open folders in Glint by default” and “Win+E opens Glint” below it.
+#. under “Open in Glint from File Explorer”, about the switches “Open folders in Glint by default”, “Show File Explorer's windows in Glint” and “Win+E opens Glint” below it.
 #: crates/glint-views/src/components/settings/integration.rs
-msgid "The two below need it, and go off with it."
-msgstr "שתי האפשרויות שמתחתיה תלויות בה, ונכבות יחד איתה."
+msgid "The ones below need it, and go off with it."
+msgstr "האפשרויות שמתחתיה תלויות בה, ונכבות יחד איתה."
 
 #: crates/glint-views/src/components/settings/integration.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -22662,6 +22682,31 @@ msgstr "אפשר…"
 #: crates/glint-views/src/plugins/showing.rs
 msgid "The plugin “{name}” needs {engine}, which runs its code."
 msgstr "התוסף \"{name}\" צריך את {engine}, שמריץ את הקוד שלו."
+
+#~ msgid ""
+#~ "Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, "
+#~ "other programs' Open and Save dialogs will show Glint, and Glint will "
+#~ "start with Windows and wait in the tray. To go back to File Explorer at "
+#~ "any time, turn off “Use Glint as the main file explorer” in Settings, "
+#~ "under Windows. Uninstalling Glint gives everything back too."
+#~ msgstr ""
+#~ "תיקיות, כוננים, מחשב זה, סל המיחזור ו-Win+E ייפתחו ב-Glint, תיבות הדו-שיח "
+#~ "לפתיחה ולשמירה של תוכניות אחרות יציגו את Glint, ו-Glint יופעל עם Windows "
+#~ "וימתין במגש המערכת. כדי לחזור לסייר הקבצים בכל עת, כבה את „השתמש ב-Glint "
+#~ "כסייר הקבצים הראשי” בהגדרות, תחת Windows. גם הסרת ההתקנה של Glint מחזירה "
+#~ "הכול."
+
+#~ msgid ""
+#~ "Folders, drives, This PC, the Recycle Bin and Win+E open here, other "
+#~ "programs' Open and Save dialogs show Glint, and Glint waits in the tray "
+#~ "from when you sign in"
+#~ msgstr ""
+#~ "תיקיות, כוננים, מחשב זה, סל המיחזור ו-Win+E נפתחים כאן, תיבות הדו-שיח "
+#~ "לפתיחה ולשמירה של תוכניות אחרות מציגות את Glint, ו-Glint ממתין במגש "
+#~ "המערכת מרגע הכניסה לחשבון"
+
+#~ msgid "The two below need it, and go off with it."
+#~ msgstr "שתי האפשרויות שמתחתיה תלויות בה, ונכבות יחד איתה."
 
 #~ msgid "Extract the selected archives, each into a folder named after it"
 #~ msgstr "חלץ את הארכיונים שנבחרו, כל אחד לתיקייה בשמו"

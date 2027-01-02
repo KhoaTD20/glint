@@ -53,7 +53,7 @@ pub fn stand_in(folder: String, hold: Duration, heard: impl Fn(Heard) + Send + '
 
 /// The item's path as Glint spells it: `folder` as Glint has it, and the item's own name, when the item is in it (the
 /// shell spells the folder from the disk, which may differ in case); the shell's path otherwise.
-fn in_folder(folder: &str, item: &str) -> String {
+pub(super) fn in_folder(folder: &str, item: &str) -> String {
     if same_path(&parent_path(item), folder) {
         join_path(folder, base_name(item))
     } else {

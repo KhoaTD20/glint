@@ -264,6 +264,33 @@ fn file_explorer_switches_change_together(cx: &mut TestAppContext) {
     assert_eq!(now, by_default);
 }
 
+/// What other programs open in File Explorer is shown here as long as folders open here, until that is switched off. The one
+/// switch turns it on again with the rest.
+#[gpui_kit::test]
+fn file_explorers_windows_are_shown_here_while_folders_open_here(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let fake = Arc::new(Fake::new());
+    let (mut visual, view) = open_settings(cx, &fake, None);
+    go_to(&mut visual, "files");
+    let shown_here = |visual: &mut VisualTestContext| settings(visual).file_explorer.shown_here;
+    reveal(&mut visual, &view, "settings-switch-file-explorer-windows");
+    assert_hint_says(&mut visual, "settings-row-file-explorer-windows", "by default");
+    // Folders don't open here yet.
+    click(&mut visual, "settings-switch-file-explorer-windows");
+    assert!(shown_here(&mut visual));
+
+    click(&mut visual, "settings-switch-file-explorer-default");
+    let flags = |visual: &mut VisualTestContext| view.read_with(visual, |view, cx| view.integration.read(cx).flags());
+    settle(&mut visual, |visual| flags(visual) == (true, true, true, false));
+    click(&mut visual, "settings-switch-file-explorer-windows");
+    settle(&mut visual, |visual| !shown_here(visual));
+
+    visual.update(|_, cx| state::update(cx, |s| integration::set_beside(s, false)));
+    assert!(!shown_here(&mut visual), "what was switched off stays off");
+    visual.update(|_, cx| state::update(cx, |s| integration::set_beside(s, true)));
+    assert!(shown_here(&mut visual));
+}
+
 /// Checks that a screen reader hears `words` in the hint of the switch in `row`.
 fn assert_hint_says(visual: &mut VisualTestContext, row: &'static str, words: &str) {
     let row = testing::by_id(visual, row);

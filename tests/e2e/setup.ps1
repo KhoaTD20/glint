@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Installs Glint with its setup program and checks, on a real Windows, that it takes File Explorer's place when asked
-  and gives it back: folders, drives, This PC, the Recycle Bin and Win+E, by the switch in Settings and by uninstalling.
+  and gives it back: folders, drives, This PC, the Recycle Bin, Win+E and the windows that other programs have File
+  Explorer open, by the switch in Settings and by uninstalling.
 
   It changes the Windows account it runs in (it installs, uninstalls and sets what folders open with), so it is for a
   PC that is thrown away afterwards: the setup workflow's, or a virtual machine. It refuses a PC that has Glint.
@@ -90,6 +91,51 @@ function Assert-OpensInGlint {
     Assert-Equal @(Get-ExplorerWindows).Count $before 'and File Explorer opens no window'
 }
 
+# The folder that files are shown in, and the name of one of them, with a letter that only Vietnamese has.
+$shown = Join-Path $env:LOCALAPPDATA 'glint-trial shown'
+$picture = [string][char]0x1EA2 + 'nh Zalo.txt'
+
+# Has `$Open` show something the way another program does, by starting File Explorer itself, and waits for Glint to have it
+# in a tab called `$Tab`, in front, with `$Selected` selected. No window of File Explorer's is left.
+function Assert-ShownInGlint {
+    param([scriptblock]$Open, [string]$Tab, [string]$Selected = '', [string]$Called)
+    $before = @(Get-ExplorerWindows | ForEach-Object { $_.Handle })
+    $theirs = { @(Get-ExplorerWindows | Where-Object { $before -notcontains $_.Handle }) }
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    & $Open
+    # How long one of File Explorer's windows could be seen, looked at every few milliseconds.
+    $seen = 0; $last = $clock.ElapsedMilliseconds; $there = 0
+    while ($clock.ElapsedMilliseconds -lt 20000) {
+        $now = $clock.ElapsedMilliseconds
+        if (@(& $theirs | Where-Object { [GlintE2E.Win]::Seen($_.Handle) }).Count -gt 0) { $seen += $now - $last }
+        $last = $now
+        if ($now -gt 300 -and (Get-TabTitle) -like $Tab) { $there = $now; break }
+        Start-Sleep -Milliseconds 5
+    }
+    Assert-True ($there -gt 0) "$Called opens in Glint, in a tab called $Tab (it shows '$(Get-TabTitle)')"
+    if ($Selected) { Assert-Eventually { Test-SelectedIs $Selected } "with $Selected selected" 10 }
+    Assert-Eventually { @(Get-AppWindows | Where-Object { $_.Handle -eq [GlintE2E.Win]::Foreground() }).Count -gt 0 } 'Glint is in front' 5
+    Assert-Eventually { @(& $theirs).Count -eq 0 } 'and no window of File Explorer''s is left' 15
+    Assert-Eventually { @(Get-AppWindows | Where-Object { $_.Handle -eq [GlintE2E.Win]::Foreground() }).Count -gt 0 } 'with Glint still in front' 5
+    $script:Notes += "$Called`: in Glint after $there ms, File Explorer's window seen for about $seen ms"
+}
+
+# Has `$Open` open a window of File Explorer's that stays there, seen, and closes it.
+function Assert-StaysInExplorer {
+    param([scriptblock]$Open, [string]$Called)
+    $before = @(Get-ExplorerWindows | ForEach-Object { $_.Handle })
+    $theirs = { @(Get-ExplorerWindows | Where-Object { $before -notcontains $_.Handle }) }
+    & $Open
+    Assert-Eventually { @(& $theirs).Count -gt 0 } "$Called opens a window of File Explorer's" 20
+    # Longer than Glint takes to read one and close it.
+    Start-Sleep -Seconds 6
+    $left = @(& $theirs)
+    Assert-Equal $left.Count 1 'which stays'
+    Assert-True ([GlintE2E.Win]::Seen($left[0].Handle)) 'and can be seen'
+    [GlintE2E.Win]::Close($left[0].Handle)
+    Assert-Eventually { @(& $theirs).Count -eq 0 } 'and is closed by hand' 10
+}
+
 function Get-Switch { return (Find-El -Type Button -Name 'Use Glint as the main file explorer') }
 
 # Presses the one switch in Settings, under Windows, which leaves Settings closed.
@@ -168,6 +214,46 @@ Add-Check 'win-e' 'Win+E brings Glint, not File Explorer' {
     finally { if (-not $other.HasExited) { $other.Kill() } }
 }
 
+Add-Check 'select' 'a program that has File Explorer show a file (explorer.exe /select) shows it in Glint' {
+    New-Item -ItemType Directory -Force -Path $shown | Out-Null
+    foreach ($name in 'a first.txt', $picture, 'z last.txt') { Set-Content -LiteralPath (Join-Path $shown $name) -Value 'x' }
+    $file = Join-Path $shown $picture
+    Assert-ShownInGlint { Start-Process explorer.exe -ArgumentList "/select,`"$file`"" } 'glint-trial shown' $picture 'explorer.exe /select'
+    Save-Picture 'select'
+    # Again, now that a tab shows the folder.
+    $file = Join-Path $shown 'z last.txt'
+    Open-Path "$env:SystemRoot\Web"
+    Assert-Eventually { (Get-TabTitle) -eq 'Web' } 'Glint shows another folder' 10
+    Assert-ShownInGlint { Start-Process explorer.exe -ArgumentList "/select,`"$file`"" } 'glint-trial shown' 'z last.txt' 'explorer.exe /select, a second time'
+}
+
+Add-Check 'show-in-folder' 'so does one that asks Windows for it' {
+    Open-Path "$env:SystemRoot\Web"
+    Assert-Eventually { (Get-TabTitle) -eq 'Web' } 'Glint shows another folder' 10
+    $file = Join-Path $shown 'a first.txt'
+    Assert-ShownInGlint { [void][GlintE2E.Win]::ShowInFolder($file) } 'glint-trial shown' 'a first.txt' 'SHOpenFolderAndSelectItems'
+}
+
+Add-Check 'explorer-folder' 'a program that starts File Explorer on a folder, or on none, gets Glint' {
+    Assert-ShownInGlint { Start-Process explorer.exe -ArgumentList "`"$env:SystemRoot\Web`"" } 'Web' '' 'explorer.exe with a folder'
+    Assert-ShownInGlint { Start-Process explorer.exe } 'This PC' '' 'explorer.exe alone'
+}
+
+Add-Check 'explorer-stays' 'what Glint can''t show stays in File Explorer, and so does what Glint is told to open there' {
+    Assert-StaysInExplorer { Start-Process "$env:SystemRoot\System32\control.exe" } 'Control Panel'
+    Set-Foreground
+    Open-Path $shown
+    Assert-Eventually { (Get-TabTitle) -eq 'glint-trial shown' } 'Glint shows a folder' 10
+    Assert-StaysInExplorer {
+        Send-Key 'ctrl+k'
+        Assert-Eventually { Find-El -Type Group -Name 'Command palette' } 'Ctrl+K opens the palette' 10
+        Send-Text 'Open in File Explorer'
+        Start-Sleep -Milliseconds 800
+        Send-Key 'enter'
+    } 'Open in File Explorer'
+    Set-Foreground
+}
+
 Add-Check 'meters' 'the sidebar says how busy the PC is' {
     Assert-Eventually { Find-El -Type Group -Name 'PC status' } 'the sidebar has the lines' 10
     $said = { @(Find-Els -Type Group -Root (Find-El -Type Group -Name 'PC status') | ForEach-Object { $_.Current.Name }) }
@@ -195,6 +281,8 @@ Add-Check 'switch-off' 'the switch in Settings gives everything back to File Exp
     Switch-MainExplorer
     Assert-Eventually { (Get-Standing) -eq $script:Before } "everything is as it was: $($script:Before)" 10
     Start-Sleep -Milliseconds 500
+    Assert-StaysInExplorer { Start-Process explorer.exe -ArgumentList "`"$env:SystemRoot\Web`"" } 'explorer.exe with a folder'
+    Set-Foreground
     Invoke-Click (Get-Switch)
     foreach ($name in $places.Keys) { Assert-Eventually { (Get-Default $places[$name]) -eq 'Glint' } "$name opens with Glint again" 10 }
     Close-Settings

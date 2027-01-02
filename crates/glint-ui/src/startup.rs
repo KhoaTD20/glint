@@ -16,7 +16,7 @@ use crate::explorer::Explorer;
 use crate::kit::prelude::*;
 use crate::notices::{corner, name_of};
 use crate::platform::window_state::ProgressState;
-use crate::platform::{file_dialog, launch, preview_host, secondary, tray, window_state};
+use crate::platform::{explorer_windows, file_dialog, launch, preview_host, secondary, tray, window_state};
 use crate::{core_bridge, explorer, persistence, state, t, workspace};
 use glint_model::location::Location;
 use glint_model::paths::into_text;
@@ -373,6 +373,9 @@ fn start_after_first_folder(
             if services.contains(&Service::FileDialogs) {
                 file_dialog::serve(cx);
             }
+            if services.contains(&Service::ExplorerWindows) {
+                explorer_windows::serve(cx);
+            }
             if services.contains(&Service::Meters)
                 && let Some(workspace) = cx.try_global::<MainWorkspace>().map(|main| main.0.clone())
                 && let Some(main) = main_window(cx)
@@ -416,6 +419,8 @@ enum Service {
     Background,
     /// Other programs' Open, Save As and folder dialogs, answered in a window of Glint's when Settings says so.
     FileDialogs,
+    /// The windows that File Explorer opens, shown in Glint instead when Settings says so.
+    ExplorerWindows,
     /// How busy this PC is, in the sidebar: in every window's.
     Meters,
     /// The file dialog jump's keys (Ctrl+Alt+G, Ctrl+G), to this window's folder: a secondary window's too.
@@ -435,6 +440,7 @@ impl Service {
         Self::SearchServiceUpdate,
         Self::Background,
         Self::FileDialogs,
+        Self::ExplorerWindows,
         Self::Meters,
         Self::DialogJump,
     ];

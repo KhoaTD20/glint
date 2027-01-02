@@ -300,6 +300,17 @@ fn the_sidebars_cloud_drives_are_there_until_they_are_switched_off() {
 }
 
 #[test]
+fn file_explorers_windows_are_shown_here_until_that_is_switched_off() {
+    let mut state = AppState::default();
+    assert!(state.settings.file_explorer.shown_here);
+    assert!(!persisted_json(&state).unwrap().contains("explorerWindowsHere"));
+    state.settings.file_explorer.shown_here = false;
+    let json = persisted_json(&state).unwrap();
+    assert!(json.contains(r#""explorerWindowsHere":false"#), "{json}");
+    assert_eq!(load_persisted(&json), state);
+}
+
+#[test]
 fn a_click_that_opens_the_trees_folders_is_off_and_kept_once_it_was_chosen() {
     let mut state = AppState::default();
     assert!(!state.settings.tree.click_opens);

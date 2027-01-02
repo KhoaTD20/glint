@@ -13232,23 +13232,45 @@ msgstr ""
 "glint.rafd.tech permite essas alterações"
 
 #: crates/glint-views/src/components/settings/integration.rs
+msgid "Show File Explorer's windows in Glint"
+msgstr "Mostrar as janelas do Explorador de Arquivos no Glint"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"Some programs start File Explorer themselves to show you a file. While Glint "
+"is running, the folder opens here instead, with the file selected. Control "
+"Panel, libraries and phones stay in File Explorer."
+msgstr ""
+"Alguns programas abrem o próprio Explorador de Arquivos para mostrar um "
+"arquivo. Com o Glint em execução, a pasta abre aqui, com o arquivo "
+"selecionado. Painel de Controle, bibliotecas e celulares continuam no "
+"Explorador de Arquivos."
+
+#. “Open folders in Glint by default” is the switch above this one.
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "It needs “Open folders in Glint by default”."
+msgstr "Precisa de “Abrir pastas no Glint por padrão”."
+
+#: crates/glint-views/src/components/settings/integration.rs
 msgid "Needs Glint installed with its setup program or Scoop"
 msgstr "Requer a instalação do Glint pelo instalador oficial ou pelo Scoop"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, "
-"other programs' Open and Save dialogs will show Glint, and Glint will start "
-"with Windows and wait in the tray. To go back to File Explorer at any time, "
-"turn off “Use Glint as the main file explorer” in Settings, under Windows. "
-"Uninstalling Glint gives everything back too."
+"Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, also "
+"when another program opens File Explorer for them. Other programs' Open and "
+"Save dialogs will show Glint, and Glint will start with Windows and wait in "
+"the tray. To go back to File Explorer at any time, turn off “Use Glint as "
+"the main file explorer” in Settings, under Windows. Uninstalling Glint gives "
+"everything back too."
 msgstr ""
 "Pastas, unidades, Este Computador, a Lixeira e o atalho Win+E abrirão no "
-"Glint, as janelas Abrir e Salvar de outros programas mostrarão o Glint, e "
-"ele será iniciado com o Windows e ficará na área de notificação. Para voltar "
-"ao Explorador de Arquivos quando quiser, desative “Usar o Glint como "
-"explorador de arquivos principal” em Configurações, em Windows. Desinstalar "
-"o Glint também devolve tudo como estava."
+"Glint, mesmo quando outro programa abrir o Explorador de Arquivos para isso. "
+"As janelas Abrir e Salvar de outros programas mostrarão o Glint, e ele será "
+"iniciado com o Windows e ficará na área de notificação. Para voltar ao "
+"Explorador de Arquivos quando quiser, desative “Usar o Glint como explorador "
+"de arquivos principal” em Configurações, em Windows. Desinstalar o Glint "
+"também devolve tudo como estava."
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Use Glint instead of File Explorer?"
@@ -13276,12 +13298,13 @@ msgstr "O Glint agora é o explorador de arquivos principal"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Folders, drives, This PC, the Recycle Bin and Win+E open here, other "
-"programs' Open and Save dialogs show Glint, and Glint waits in the tray from "
-"when you sign in"
+"Folders, drives, This PC, the Recycle Bin and Win+E open here, also when "
+"another program opens File Explorer for them. Other programs' Open and Save "
+"dialogs show Glint, and Glint waits in the tray from when you sign in."
 msgstr ""
-"Pastas, unidades, Este Computador, a Lixeira e o atalho Win+E abrem o Glint. "
-"Ele substitui as janelas Abrir e Salvar de outros programas e fica na área "
+"Pastas, unidades, Este Computador, a Lixeira e o atalho Win+E abrem aqui, "
+"mesmo quando outro programa abre o Explorador de Arquivos para isso. As "
+"janelas Abrir e Salvar de outros programas mostram o Glint, que fica na área "
 "de notificação desde o início da sessão."
 
 #. “Quick search” is the page of Settings with the switches “Keep running in the tray” and “Start with Windows”, which stay on.
@@ -13333,10 +13356,10 @@ msgstr ""
 "No menu do botão direito de pastas, unidades e áreas vazias de uma pasta "
 "(Mostrar mais opções no Windows 11)"
 
-#. under “Open in Glint from File Explorer”, about the switches “Open folders in Glint by default” and “Win+E opens Glint” below it.
+#. under “Open in Glint from File Explorer”, about the switches “Open folders in Glint by default”, “Show File Explorer's windows in Glint” and “Win+E opens Glint” below it.
 #: crates/glint-views/src/components/settings/integration.rs
-msgid "The two below need it, and go off with it."
-msgstr "As duas opções abaixo precisam dela e são desativadas com ela."
+msgid "The ones below need it, and go off with it."
+msgstr "As opções abaixo precisam dela e são desativadas com ela."
 
 #: crates/glint-views/src/components/settings/integration.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -22064,6 +22087,32 @@ msgstr "Permitir…"
 #: crates/glint-views/src/plugins/showing.rs
 msgid "The plugin “{name}” needs {engine}, which runs its code."
 msgstr "O plugin “{name}” precisa do {engine} para executar o código."
+
+#~ msgid ""
+#~ "Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, "
+#~ "other programs' Open and Save dialogs will show Glint, and Glint will "
+#~ "start with Windows and wait in the tray. To go back to File Explorer at "
+#~ "any time, turn off “Use Glint as the main file explorer” in Settings, "
+#~ "under Windows. Uninstalling Glint gives everything back too."
+#~ msgstr ""
+#~ "Pastas, unidades, Este Computador, a Lixeira e o atalho Win+E abrirão no "
+#~ "Glint, as janelas Abrir e Salvar de outros programas mostrarão o Glint, e "
+#~ "ele será iniciado com o Windows e ficará na área de notificação. Para "
+#~ "voltar ao Explorador de Arquivos quando quiser, desative “Usar o Glint "
+#~ "como explorador de arquivos principal” em Configurações, em Windows. "
+#~ "Desinstalar o Glint também devolve tudo como estava."
+
+#~ msgid ""
+#~ "Folders, drives, This PC, the Recycle Bin and Win+E open here, other "
+#~ "programs' Open and Save dialogs show Glint, and Glint waits in the tray "
+#~ "from when you sign in"
+#~ msgstr ""
+#~ "Pastas, unidades, Este Computador, a Lixeira e o atalho Win+E abrem o "
+#~ "Glint. Ele substitui as janelas Abrir e Salvar de outros programas e fica "
+#~ "na área de notificação desde o início da sessão."
+
+#~ msgid "The two below need it, and go off with it."
+#~ msgstr "As duas opções abaixo precisam dela e são desativadas com ela."
 
 #~ msgid "Extract the selected archives, each into a folder named after it"
 #~ msgstr ""

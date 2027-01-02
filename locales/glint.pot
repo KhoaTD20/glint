@@ -12647,16 +12647,33 @@ msgid ""
 msgstr ""
 
 #: crates/glint-views/src/components/settings/integration.rs
+msgid "Show File Explorer's windows in Glint"
+msgstr ""
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"Some programs start File Explorer themselves to show you a file. While Glint "
+"is running, the folder opens here instead, with the file selected. Control "
+"Panel, libraries and phones stay in File Explorer."
+msgstr ""
+
+#. “Open folders in Glint by default” is the switch above this one.
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "It needs “Open folders in Glint by default”."
+msgstr ""
+
+#: crates/glint-views/src/components/settings/integration.rs
 msgid "Needs Glint installed with its setup program or Scoop"
 msgstr ""
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, "
-"other programs' Open and Save dialogs will show Glint, and Glint will start "
-"with Windows and wait in the tray. To go back to File Explorer at any time, "
-"turn off “Use Glint as the main file explorer” in Settings, under Windows. "
-"Uninstalling Glint gives everything back too."
+"Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, also "
+"when another program opens File Explorer for them. Other programs' Open and "
+"Save dialogs will show Glint, and Glint will start with Windows and wait in "
+"the tray. To go back to File Explorer at any time, turn off “Use Glint as "
+"the main file explorer” in Settings, under Windows. Uninstalling Glint gives "
+"everything back too."
 msgstr ""
 
 #: crates/glint-views/src/components/settings/integration.rs
@@ -12683,9 +12700,9 @@ msgstr ""
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Folders, drives, This PC, the Recycle Bin and Win+E open here, other "
-"programs' Open and Save dialogs show Glint, and Glint waits in the tray from "
-"when you sign in"
+"Folders, drives, This PC, the Recycle Bin and Win+E open here, also when "
+"another program opens File Explorer for them. Other programs' Open and Save "
+"dialogs show Glint, and Glint waits in the tray from when you sign in."
 msgstr ""
 
 #. “Quick search” is the page of Settings with the switches “Keep running in the tray” and “Start with Windows”, which stay on.
@@ -12728,9 +12745,9 @@ msgid ""
 "more options on Windows 11)"
 msgstr ""
 
-#. under “Open in Glint from File Explorer”, about the switches “Open folders in Glint by default” and “Win+E opens Glint” below it.
+#. under “Open in Glint from File Explorer”, about the switches “Open folders in Glint by default”, “Show File Explorer's windows in Glint” and “Win+E opens Glint” below it.
 #: crates/glint-views/src/components/settings/integration.rs
-msgid "The two below need it, and go off with it."
+msgid "The ones below need it, and go off with it."
 msgstr ""
 
 #: crates/glint-views/src/components/settings/integration.rs

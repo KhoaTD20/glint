@@ -1,7 +1,8 @@
 //! Settings → Windows: one switch that has Glint wherever Windows would show File Explorer, and the switches it stands for:
-//! "Open in Glint" on File Explorer's right-click menu, opening folders here when they are double-clicked, and Win+E. Core
-//! does the registry work (verbs.rs). An installed Glint asks once, after its first start, whether to turn the one switch
-//! on ([`offer`]).
+//! "Open in Glint" on File Explorer's right-click menu, opening folders here when they are double-clicked, showing what
+//! other programs open in File Explorer here, and Win+E. Core does the registry work (verbs.rs) and hears File Explorer's
+//! windows (`explorer_windows.rs`). An installed Glint asks once, after its first start, whether to turn the one switch on
+//! ([`offer`]).
 
 use super::SettingsView;
 use super::backend::Backend;
@@ -14,7 +15,7 @@ use glint_core::win_e::needs_glint_running;
 use glint_model::store::Settings;
 use std::sync::Arc;
 
-/// The three switches, divided like rows of the card they sit in.
+/// The four switches, divided like rows of the card they sit in.
 pub struct FileExplorerRows {
     backend: Arc<dyn Backend>,
     state: Option<Integration>,
@@ -51,7 +52,7 @@ impl FileExplorerRows {
         })
     }
 
-    /// Changes the three together (`change`).
+    /// Changes together the three that are in the registry (`change`).
     pub fn change(&mut self, menu: bool, by_default: bool, win_e: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.working = true;
         cx.notify();
@@ -87,6 +88,36 @@ impl FileExplorerRows {
         } else {
             needs_installing()
         }
+    }
+}
+
+impl FileExplorerRows {
+    /// The switch for the windows that File Explorer opens. It is Glint's own setting, which counts while folders open here.
+    fn windows_row(
+        on: bool,
+        disabled: bool,
+        hint: impl Fn(SharedString) -> Option<SharedString>,
+        t: &theme::Tokens,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        widgets::switch_row(
+            "file-explorer-windows",
+            t!("Show File Explorer's windows in Glint"),
+            hint(with_line(
+                &t!(
+                    "Some programs start File Explorer themselves to show you a file. While Glint is running, the folder opens here instead, with the file selected. Control Panel, libraries and phones stay in File Explorer."
+                ),
+                // For translators: “Open folders in Glint by default” is the switch above this one.
+                &t!("It needs “Open folders in Glint by default”."),
+            )),
+            on,
+            disabled,
+            widgets::toggler(cx, |_, on, _, cx| {
+                state::update(cx, |s| s.file_explorer.shown_here = on);
+                cx.notify();
+            }),
+            t,
+        )
     }
 }
 
@@ -134,7 +165,7 @@ pub(super) fn offer_with(backend: Arc<dyn Backend>, window: &mut Window, cx: &mu
 /// The question itself. Closed in any way but its main button, nothing changes.
 fn ask_to_take_over(backend: Arc<dyn Backend>, window: &mut Window, cx: &mut App) {
     let message = t!(
-        "Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, other programs' Open and Save dialogs will show Glint, and Glint will start with Windows and wait in the tray. To go back to File Explorer at any time, turn off “Use Glint as the main file explorer” in Settings, under Windows. Uninstalling Glint gives everything back too."
+        "Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, also when another program opens File Explorer for them. Other programs' Open and Save dialogs will show Glint, and Glint will start with Windows and wait in the tray. To go back to File Explorer at any time, turn off “Use Glint as the main file explorer” in Settings, under Windows. Uninstalling Glint gives everything back too."
     );
     dialogs::choose(
         window,
@@ -177,9 +208,10 @@ fn take_over_from(backend: &Arc<dyn Backend>, window: &mut Window, cx: &mut App)
 }
 
 /// The settings of Glint's own that the one switch stands for. Turned off, Glint stays in the tray as it was.
-fn set_beside(settings: &mut Settings, on: bool) {
+pub(super) fn set_beside(settings: &mut Settings, on: bool) {
     settings.file_dialogs.on = on;
     if on {
+        settings.file_explorer.shown_here = true;
         settings.startup.keep_in_tray = true;
         settings.startup.start_with_windows = true;
     }
@@ -191,7 +223,7 @@ impl SettingsView {
     pub(super) fn is_main_explorer(&self, s: &Settings, cx: &App) -> bool {
         let (available, _, by_default, win_e) = self.integration.read(cx).flags();
         let there = s.startup.keep_in_tray && s.startup.start_with_windows;
-        available && by_default && win_e && s.file_dialogs.on && there
+        available && by_default && win_e && s.file_explorer.shown_here && s.file_dialogs.on && there
     }
 
     /// The one switch.
@@ -201,7 +233,7 @@ impl SettingsView {
         let hint = if available {
             with_line(
                 &t!(
-                    "Folders, drives, This PC, the Recycle Bin and Win+E open here, other programs' Open and Save dialogs show Glint, and Glint waits in the tray from when you sign in"
+                    "Folders, drives, This PC, the Recycle Bin and Win+E open here, also when another program opens File Explorer for them. Other programs' Open and Save dialogs show Glint, and Glint waits in the tray from when you sign in."
                 ),
                 // For translators: “Quick search” is the page of Settings with the switches “Keep running in the tray” and
                 // “Start with Windows”, which stay on.
@@ -261,8 +293,8 @@ impl Render for FileExplorerRows {
                         "On the right-click menu of folders, drives and empty space in a folder (Show more options on Windows 11)"
                     ),
                     // For translators: under “Open in Glint from File Explorer”, about the switches “Open folders in Glint
-                    // by default” and “Win+E opens Glint” below it.
-                    &t!("The two below need it, and go off with it."),
+                    // by default”, “Show File Explorer's windows in Glint” and “Win+E opens Glint” below it.
+                    &t!("The ones below need it, and go off with it."),
                 )),
                 menu,
                 disabled,
@@ -283,6 +315,13 @@ impl Render for FileExplorerRows {
                     this.change(menu || on, on, win_e, window, cx);
                 }),
                 &t,
+            ),
+            Self::windows_row(
+                by_default && state::settings(cx).file_explorer.shown_here,
+                disabled || !by_default,
+                hint,
+                &t,
+                cx,
             ),
             widgets::switch_row(
                 "file-explorer-win-e",

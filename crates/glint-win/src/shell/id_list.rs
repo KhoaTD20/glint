@@ -2,14 +2,14 @@
 
 use crate::com::CoTaskString;
 use crate::error::{CallError, Named};
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::{E_POINTER, HWND};
 use windows::Win32::System::Com::{CoTaskMemFree, IBindCtx};
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::{
     ILClone, ILCombine, ILCreateFromPathW, ILIsEqual, ILIsParent, ILRemoveLastID, IShellFolder, SHBindToObject,
-    SHGetDesktopFolder, SHGetNameFromIDList, SHParseDisplayName, SIGDN_FILESYSPATH,
+    SHGetDesktopFolder, SHGetNameFromIDList, SHParseDisplayName, SIGDN, SIGDN_FILESYSPATH,
 };
 use windows::core::HSTRING;
 
@@ -143,11 +143,20 @@ impl IdList {
 
     /// Its path on disk.
     pub(crate) fn path(&self) -> Option<PathBuf> {
+        self.called(SIGDN_FILESYSPATH).ok().map(Into::into)
+    }
+
+    /// What the shell calls it in the form `form`.
+    ///
+    /// # Errors
+    ///
+    /// When the shell has no such name for it.
+    pub(crate) fn called(&self, form: SIGDN) -> windows::core::Result<OsString> {
         // SAFETY: a valid ID list.
-        let name = unsafe { SHGetNameFromIDList(self.0, SIGDN_FILESYSPATH) }.ok()?;
+        let name = unsafe { SHGetNameFromIDList(self.0, form) }?;
         // SAFETY: SHGetNameFromIDList allocates the string with CoTaskMemAlloc, for the caller to free.
         let name = unsafe { CoTaskString::new(name) };
-        Some(name.to_os_string().into())
+        Ok(name.to_os_string())
     }
 }
 
@@ -191,7 +200,6 @@ impl InFolder {
 mod tests {
     use super::*;
     use crate::com::Sta;
-    use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
 
     /// The names a folder is registered under are the folder's own, each once, and every way an app parses the

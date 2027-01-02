@@ -181,20 +181,25 @@ fn kind(window: Hwnd, me: u32, program: &OsStr) -> Option<Above> {
     if !window.is_visible() {
         return None;
     }
-    match window.class_name().to_str()? {
-        "CabinetWClass" | "ExploreWClass" => Some(Above::Explorer),
-        GPUI_WINDOW => {
-            let owner = window.process_id();
-            if owner == me {
-                Some(Above::Mine)
-            } else {
-                program_name(owner)
-                    .filter(|name| name.eq_ignore_ascii_case(program))
-                    .map(|_| Above::Glint)
-            }
-        }
-        _ => None,
+    if is_file_explorer(window) {
+        return Some(Above::Explorer);
     }
+    if window.class_name() != GPUI_WINDOW {
+        return None;
+    }
+    let owner = window.process_id();
+    if owner == me {
+        return Some(Above::Mine);
+    }
+    program_name(owner)
+        .filter(|name| name.eq_ignore_ascii_case(program))
+        .map(|_| Above::Glint)
+}
+
+/// Whether `window` is one of File Explorer's, which Control Panel's are too.
+pub(crate) fn is_file_explorer(window: Hwnd) -> bool {
+    let class = window.class_name();
+    class == "CabinetWClass" || class == "ExploreWClass"
 }
 
 /// The file name of process `pid`'s program, when Windows lets it be read.

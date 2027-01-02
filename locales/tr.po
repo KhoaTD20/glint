@@ -13203,23 +13203,44 @@ msgstr ""
 "programı değiştirebilir"
 
 #: crates/glint-views/src/components/settings/integration.rs
+msgid "Show File Explorer's windows in Glint"
+msgstr "Dosya Gezgini pencerelerini Glint'te göster"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"Some programs start File Explorer themselves to show you a file. While Glint "
+"is running, the folder opens here instead, with the file selected. Control "
+"Panel, libraries and phones stay in File Explorer."
+msgstr ""
+"Bazı programlar size bir dosyayı göstermek için Dosya Gezgini'ni kendileri "
+"başlatır. Glint çalışırken klasör bunun yerine burada, dosya seçili olarak "
+"açılır. Denetim Masası, kitaplıklar ve telefonlar Dosya Gezgini'nde kalır."
+
+#. “Open folders in Glint by default” is the switch above this one.
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "It needs “Open folders in Glint by default”."
+msgstr "“Klasörleri varsayılan olarak Glint'te aç” seçeneği gerekir."
+
+#: crates/glint-views/src/components/settings/integration.rs
 msgid "Needs Glint installed with its setup program or Scoop"
 msgstr "Glint'in kurulum programıyla veya Scoop ile yüklenmiş olması gerekir"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, "
-"other programs' Open and Save dialogs will show Glint, and Glint will start "
-"with Windows and wait in the tray. To go back to File Explorer at any time, "
-"turn off “Use Glint as the main file explorer” in Settings, under Windows. "
-"Uninstalling Glint gives everything back too."
+"Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, also "
+"when another program opens File Explorer for them. Other programs' Open and "
+"Save dialogs will show Glint, and Glint will start with Windows and wait in "
+"the tray. To go back to File Explorer at any time, turn off “Use Glint as "
+"the main file explorer” in Settings, under Windows. Uninstalling Glint gives "
+"everything back too."
 msgstr ""
-"Klasörler, sürücüler, Bu Bilgisayar, Geri Dönüşüm Kutusu ve Win+E Glint'te "
-"açılacak, diğer programların Aç ve Kaydet iletişim kutularında Glint "
-"görünecek, Glint Windows ile başlayıp tepside bekleyecek. İstediğiniz zaman "
-"Dosya Gezgini'ne dönmek için Ayarlar'da Windows altındaki “Glint'i ana dosya "
-"gezgini olarak kullan” seçeneğini kapatın. Glint'i kaldırmak da her şeyi "
-"eski haline getirir."
+"Klasörler, sürücüler, Bu Bilgisayar, Geri Dönüşüm Kutusu ve Win+E, başka bir "
+"program bunlar için Dosya Gezgini'ni açtığında da Glint'te açılacak. Diğer "
+"programların Aç ve Kaydet iletişim kutularında Glint görünecek, Glint "
+"Windows ile başlayıp tepside bekleyecek. İstediğiniz zaman Dosya Gezgini'ne "
+"dönmek için Ayarlar'da Windows altındaki “Glint'i ana dosya gezgini olarak "
+"kullan” seçeneğini kapatın. Glint'i kaldırmak da her şeyi eski haline "
+"getirir."
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Use Glint instead of File Explorer?"
@@ -13247,13 +13268,14 @@ msgstr "Glint artık ana dosya gezgini"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
-"Folders, drives, This PC, the Recycle Bin and Win+E open here, other "
-"programs' Open and Save dialogs show Glint, and Glint waits in the tray from "
-"when you sign in"
+"Folders, drives, This PC, the Recycle Bin and Win+E open here, also when "
+"another program opens File Explorer for them. Other programs' Open and Save "
+"dialogs show Glint, and Glint waits in the tray from when you sign in."
 msgstr ""
-"Klasörler, sürücüler, Bu Bilgisayar, Geri Dönüşüm Kutusu ve Win+E burada "
-"açılır, diğer programların Aç ve Kaydet iletişim kutularında Glint görünür "
-"ve Glint oturum açtığınızdan itibaren tepside bekler"
+"Klasörler, sürücüler, Bu Bilgisayar, Geri Dönüşüm Kutusu ve Win+E, başka bir "
+"program bunlar için Dosya Gezgini'ni açtığında da burada açılır. Diğer "
+"programların Aç ve Kaydet iletişim kutularında Glint görünür ve Glint oturum "
+"açtığınızdan itibaren tepside bekler."
 
 #. “Quick search” is the page of Settings with the switches “Keep running in the tray” and “Start with Windows”, which stay on.
 #: crates/glint-views/src/components/settings/integration.rs
@@ -13304,10 +13326,10 @@ msgstr ""
 "Klasörlerin, sürücülerin ve bir klasördeki boş alanın sağ tıklama menüsünde "
 "(Windows 11'de Daha fazla seçenek göster)"
 
-#. under “Open in Glint from File Explorer”, about the switches “Open folders in Glint by default” and “Win+E opens Glint” below it.
+#. under “Open in Glint from File Explorer”, about the switches “Open folders in Glint by default”, “Show File Explorer's windows in Glint” and “Win+E opens Glint” below it.
 #: crates/glint-views/src/components/settings/integration.rs
-msgid "The two below need it, and go off with it."
-msgstr "Aşağıdaki iki seçenek buna bağlıdır ve bununla birlikte kapanır."
+msgid "The ones below need it, and go off with it."
+msgstr "Aşağıdaki seçenekler buna bağlıdır ve bununla birlikte kapanır."
 
 #: crates/glint-views/src/components/settings/integration.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -22036,6 +22058,32 @@ msgstr "İzin ver…"
 msgid "The plugin “{name}” needs {engine}, which runs its code."
 msgstr ""
 "“{name}” eklentisi, kodunu çalıştıran {engine} programına ihtiyaç duyuyor."
+
+#~ msgid ""
+#~ "Folders, drives, This PC, the Recycle Bin and Win+E will open in Glint, "
+#~ "other programs' Open and Save dialogs will show Glint, and Glint will "
+#~ "start with Windows and wait in the tray. To go back to File Explorer at "
+#~ "any time, turn off “Use Glint as the main file explorer” in Settings, "
+#~ "under Windows. Uninstalling Glint gives everything back too."
+#~ msgstr ""
+#~ "Klasörler, sürücüler, Bu Bilgisayar, Geri Dönüşüm Kutusu ve Win+E "
+#~ "Glint'te açılacak, diğer programların Aç ve Kaydet iletişim kutularında "
+#~ "Glint görünecek, Glint Windows ile başlayıp tepside bekleyecek. "
+#~ "İstediğiniz zaman Dosya Gezgini'ne dönmek için Ayarlar'da Windows "
+#~ "altındaki “Glint'i ana dosya gezgini olarak kullan” seçeneğini kapatın. "
+#~ "Glint'i kaldırmak da her şeyi eski haline getirir."
+
+#~ msgid ""
+#~ "Folders, drives, This PC, the Recycle Bin and Win+E open here, other "
+#~ "programs' Open and Save dialogs show Glint, and Glint waits in the tray "
+#~ "from when you sign in"
+#~ msgstr ""
+#~ "Klasörler, sürücüler, Bu Bilgisayar, Geri Dönüşüm Kutusu ve Win+E burada "
+#~ "açılır, diğer programların Aç ve Kaydet iletişim kutularında Glint "
+#~ "görünür ve Glint oturum açtığınızdan itibaren tepside bekler"
+
+#~ msgid "The two below need it, and go off with it."
+#~ msgstr "Aşağıdaki iki seçenek buna bağlıdır ve bununla birlikte kapanır."
 
 #~ msgid "Extract the selected archives, each into a folder named after it"
 #~ msgstr "Seçili arşivleri, her birini kendi adını taşıyan bir klasöre çıkar"

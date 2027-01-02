@@ -5,6 +5,7 @@
 
 use super::errors::RevealError;
 use super::nav::same_item;
+use glint_core::explorer_windows::next_stays;
 use glint_model::paths::parent_path;
 use glint_win::com::Sta;
 use glint_win::shell_windows::{self, SelectError};
@@ -51,6 +52,7 @@ pub(super) fn reveal(paths: &[PathBuf]) -> Result<(), RevealError> {
     let _apartment = Sta::enter().ok();
     let mut failure = None;
     for (folder, items) in by_folder(paths) {
+        next_stays();
         let shown = shell_windows::open_and_select(&folder, &items).map_err(|error| match error {
             SelectError::UnknownFolder => RevealError::UnknownFolder(folder.clone()),
             SelectError::Call(error) => RevealError::NotShown(error.into()),

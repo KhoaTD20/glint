@@ -340,6 +340,8 @@ pub struct Settings {
     pub tray: TraySettings,
     /// Glint's dialog in place of other programs' Open and Save dialogs.
     pub file_dialogs: FileDialogSettings,
+    /// The windows that File Explorer opens.
+    pub file_explorer: FileExplorerSettings,
     /// The sidebar.
     pub sidebar: SidebarSettings,
     /// The folders under the sidebar's places.
@@ -471,12 +473,36 @@ pub struct StartupSettings {
     pub start_with_windows: bool,
 }
 
+impl Default for StartupSettings {
+    fn default() -> Self {
+        Self {
+            restore_tabs: true,
+            keep_in_tray: false,
+            start_with_windows: false,
+        }
+    }
+}
+
 /// Glint's icon in the tray.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TraySettings {
     /// Whether Glint keeps running without its icon, off by default. It takes effect only with
     /// [`StartupSettings::keep_in_tray`].
     pub hide_icon: bool,
+}
+
+/// The windows that File Explorer opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FileExplorerSettings {
+    /// Whether Glint shows what they do in their place, on by default. It takes effect only while folders open in Glint
+    /// by default, and while Glint runs.
+    pub shown_here: bool,
+}
+
+impl Default for FileExplorerSettings {
+    fn default() -> Self {
+        Self { shown_here: true }
+    }
 }
 
 /// The sidebar.
@@ -798,13 +824,10 @@ impl Default for Settings {
             quick_look: QuickLookSettings { plays: true },
             panes: PanesSettings::default(),
             this_pc: ThisPcSettings { folders: true },
-            startup: StartupSettings {
-                restore_tabs: true,
-                keep_in_tray: false,
-                start_with_windows: false,
-            },
+            startup: StartupSettings::default(),
             tray: TraySettings::default(),
             file_dialogs: FileDialogSettings::default(),
+            file_explorer: FileExplorerSettings::default(),
             sidebar: SidebarSettings::default(),
             tree: TreeSettings::default(),
             clouds: CloudSettings::default(),
@@ -923,6 +946,7 @@ impl Settings {
             self.list.double_click_up,
             self.tray.hide_icon,
             is_chosen(&self.file_dialogs),
+            !self.file_explorer.shown_here,
         ];
         chosen.iter().filter(|chosen| **chosen).count()
     }
@@ -986,6 +1010,7 @@ impl Serialize for Settings {
         write_chosen(&mut out, "hideTrayIcon", &self.tray.hide_icon)?;
         out.serialize_field("startWithWindows", &self.startup.start_with_windows)?;
         write_chosen(&mut out, "fileDialogs", &self.file_dialogs)?;
+        write_switched_off(&mut out, "explorerWindowsHere", self.file_explorer.shown_here)?;
         out.serialize_field("compareSubfolders", &self.compare.subfolders)?;
         out.serialize_field("compareContents", &self.compare.contents)?;
         out.serialize_field("columns", &self.columns)?;
@@ -1101,6 +1126,7 @@ lenient_deserialize!(Settings {
     "hideTrayIcon" => tray.hide_icon,
     "startWithWindows" => startup.start_with_windows,
     "fileDialogs" => file_dialogs,
+    "explorerWindowsHere" => file_explorer.shown_here,
     "compareSubfolders" => compare.subfolders,
     "compareContents" => compare.contents,
     "columns" => columns,

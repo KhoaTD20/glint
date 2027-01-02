@@ -9,6 +9,7 @@
 
 use crate::platform::shell_window;
 use crate::unheard::{Unheard, unheard};
+use glint_core::explorer_windows::{Place, next_stays};
 use glint_core::{archive, fsx};
 use glint_model::cut::after_prefix;
 use glint_model::paths::{into_text, percent_decode};
@@ -21,7 +22,7 @@ use gpui_kit::{App, AppContext as _, Context, Entity, EventEmitter, Global, Wind
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::ffi::{OsStr, OsString};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
@@ -252,6 +253,20 @@ fn target_with_mode(arg: &str, cwd: &Path, force_select: bool) -> Goes {
     }
 }
 
+/// What opens here in place of a window of File Explorer's that is at `place`. `None` for a place that stays there, as it
+/// would for a launch that was given it.
+pub(super) fn shown_here(place: &Place) -> Option<Target> {
+    let name = place
+        .folder
+        .as_ref()
+        .map_or_else(|| PathBuf::from(&place.name), Clone::clone);
+    match target(&into_text(name), Path::new("")) {
+        // A saved search is a file to everything but File Explorer.
+        Goes::Here(target) => Some(target).filter(|target| target.select.is_none()),
+        Goes::ToExplorer(_) => None,
+    }
+}
+
 /// A `file:` URL's path (`file:///C:/My%20Files` is `C:\My Files`, `file://server/share/x` is `\\server\share\x`). Read
 /// by hand: the UI crate has no use for the rest of the `url` crate. `None` for anything else.
 fn file_url_to_path(url: &str) -> Option<String> {
@@ -280,9 +295,16 @@ fn file_url_to_path(url: &str) -> Option<String> {
 /// targets.
 fn resolve_virtual_location(arg: &str) -> Option<Target> {
     let lower = arg.trim().to_ascii_lowercase();
-    match lower.as_str() {
+    // A place's number is the same place with `shell:` before it.
+    let place = lower
+        .strip_prefix("shell:")
+        .filter(|rest| rest.starts_with("::"))
+        .unwrap_or(&lower);
+    match place {
         "::{20d04fe0-3aea-1069-a2d8-08002b30309d}"
-        | "shell:::{20d04fe0-3aea-1069-a2d8-08002b30309d}"
+        // Home, and Quick access as it was before Windows 11: what File Explorer itself opens on, as Glint does on This PC.
+        | "::{f874310e-b6b7-47dc-bc84-b9e6b38f5903}"
+        | "::{679f85cb-0220-4080-b29b-5540cc05aab6}"
         | "shell:mycomputerfolder"
         | "this-pc:" => {
             return Some(Target {
@@ -290,9 +312,7 @@ fn resolve_virtual_location(arg: &str) -> Option<Target> {
                 select: None,
             });
         }
-        "::{645ff040-5081-101b-9f08-00aa002f954e}"
-        | "shell:::{645ff040-5081-101b-9f08-00aa002f954e}"
-        | "shell:recyclebinfolder" => {
+        "::{645ff040-5081-101b-9f08-00aa002f954e}" | "shell:recyclebinfolder" => {
             return Some(Target {
                 path: "shell:RecycleBinFolder".into(),
                 select: None,
@@ -354,6 +374,7 @@ pub fn hand_to_explorer<S: AsRef<OsStr>>(items: &[S]) {
     // File Explorer's "open" is a COM verb. A thread already in the multithreaded apartment stays in it.
     let _apartment = Sta::enter().ok();
     for item in items {
+        next_stays();
         // Windows tells the user itself what it can't open.
         let _ = shell::open::with_open_verb(item.as_ref());
     }
@@ -907,12 +928,16 @@ pub fn init(cx: &mut App) -> Entity<LaunchEvents> {
     events
 }
 
+/// What hands this copy requests as a later launch does, for what else on this PC asks for a folder here. `None` in a copy
+/// that isn't the main one.
+pub(super) fn sender() -> Option<async_channel::Sender<Request>> {
+    lock(&INSTANCE).as_ref().map(|endpoint| endpoint.sender.clone())
+}
+
 /// Win+E opens This PC here where Windows itself no longer lets it ([`glint_core::win_e`]), as a later launch asking
 /// for it would. Call after [`init`], in the main instance.
 pub fn hear_win_e() {
-    let Some(sender) = lock(&INSTANCE).as_ref().map(|endpoint| endpoint.sender.clone()) else {
-        return;
-    };
+    let Some(sender) = sender() else { return };
     // The channel is unbounded, so a send fails only as Glint quits.
     glint_core::win_e::listen(move || unheard(sender.try_send(this_pc()), Unheard::Left));
 }
@@ -964,7 +989,7 @@ mod tests {
     }
 
     /// A folder of the test's own: tests run in parallel, and each deletes its folder when done.
-    fn scratch(test: &str) -> std::path::PathBuf {
+    fn scratch(test: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("glint-launch-{}-{test}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("sub folder")).unwrap();
@@ -977,6 +1002,39 @@ mod tests {
             path: path.to_string_lossy().into_owned(),
             select: None,
         }
+    }
+
+    /// What File Explorer shows opens here as it would for a launch, and the rest stays there.
+    #[test]
+    fn a_window_of_file_explorers_opens_here_where_a_launch_would() {
+        let dir = scratch("windows");
+        let shown = |folder: Option<&Path>, name: &str| {
+            shown_here(&Place {
+                folder: folder.map(Path::to_path_buf),
+                name: name.into(),
+            })
+        };
+        let sub = dir.join("sub folder");
+        assert_eq!(shown(Some(&sub), ""), Some(open(&sub)));
+        // Home, Quick access and This PC are all Glint's This PC.
+        for home in [
+            "::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}",
+            "::{679F85CB-0220-4080-B29B-5540CC05AAB6}",
+            "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}",
+        ] {
+            assert_eq!(shown(None, home), Some(open(Path::new(""))), "{home}");
+        }
+        assert_eq!(
+            shown(None, "::{645FF040-5081-101B-9F08-00AA002F954E}"),
+            Some(open(Path::new("shell:RecycleBinFolder")))
+        );
+        // Control Panel, a library, a saved search (a file on disk) and a folder that has gone.
+        assert_eq!(shown(None, "::{26EE0668-A00A-44D7-9371-BEB064C98683}"), None);
+        let library = r"::{031E4825-7B94-4DC3-B131-E946B44C8DD5}\Documents.library-ms";
+        assert_eq!(shown(None, library), None);
+        assert_eq!(shown(Some(&sub.join("notes.txt")), ""), None);
+        assert_eq!(shown(Some(&dir.join("gone")), ""), None);
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

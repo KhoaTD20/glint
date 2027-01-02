@@ -215,6 +215,7 @@ fn expected() -> AppState {
             // Newer than the file.
             tray: TraySettings::default(),
             file_dialogs: glint_model::file_dialog::FileDialogSettings::default(),
+            file_explorer: glint_model::store::FileExplorerSettings::default(),
             sidebar: SidebarSettings {
                 folder_tree: false,
                 tree_follows: true,

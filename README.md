@@ -328,7 +328,7 @@ A tour of what Glint does. **Every feature, in detail: [docs/features.md](docs/f
 -   **Windows' own file engine** for big copies, moves to another drive and name conflicts. Glint does the quick work itself, several times faster, and `Ctrl+Z` works either way.
 -   **Windows' own menu** on `Shift`+right-click, Properties and Open with, and OneDrive's sync marks.
 -   **Mica and your accent color**, the Recycle Bin as a place, and the taskbar button's jump list.
--   **Open in Glint** from File Explorer, `Win+E` and folders that open in Glint by default (installer copy), and `Ctrl+G` or `Ctrl+Alt+G` to take any file dialog to Glint's folder.
+-   **Open in Glint** from File Explorer, `Win+E`, folders that open in Glint by default and the ones other programs show in File Explorer (installer copy), and `Ctrl+G` or `Ctrl+Alt+G` to take any file dialog to Glint's folder.
 -   **A touchpad that taps back**, on haptic Precision Touchpads: light taps for zoom steps, the end of a list and a matching checksum.
 -   **Settings that find themselves.** An Overview of how Glint is set up, and a search box for any setting.
 

@@ -183,6 +183,8 @@ tests/e2e/
 ## The setup program
 
 `setup.ps1 -Setup <Glint-setup.exe> -Out <folder>` installs Glint the way a person does and checks on a real Windows
-that it takes File Explorer's place and gives it back. It changes the Windows account it runs in, so it is for a PC that
+that it takes File Explorer's place and gives it back, also where another program starts `explorer.exe` itself: the folder
+comes up in Glint with the file selected, and no window of File Explorer's is left. Its notes say how long that took and
+how long File Explorer's window was seen. It changes the Windows account it runs in, so it is for a PC that
 is thrown away afterwards: the setup workflow (`.github/workflows/setup.yml`) runs it, and a virtual machine will do. It
 refuses a PC that has Glint.

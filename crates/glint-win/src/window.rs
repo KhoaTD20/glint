@@ -29,27 +29,31 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::Input::KeyboardAndMouse::{IsWindowEnabled, SetFocus};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    INPUT, INPUT_0, INPUT_MOUSE, IsWindowEnabled, MOUSEINPUT, SendInput, SetFocus,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     AllowSetForegroundWindow, DestroyWindow, EVENT_SYSTEM_FOREGROUND, EnumChildWindows, EnumWindows, FindWindowExW,
     GA_PARENT, GW_HWNDPREV, GW_OWNER, GWL_EXSTYLE, GWLP_HWNDPARENT, GetAncestor, GetClassNameW, GetClientRect,
     GetDlgCtrlID, GetDlgItem, GetForegroundWindow, GetLastActivePopup, GetPropW, GetShellWindow, GetWindow,
     GetWindowLongPtrW, GetWindowPlacement, GetWindowRect, GetWindowThreadProcessId, HWND_NOTOPMOST, HWND_TOP,
     HWND_TOPMOST, IDC_ARROW, IsIconic, IsWindow, IsWindowVisible, LWA_ALPHA, LoadCursorW, MONITORINFOF_PRIMARY,
-    OBJID_WINDOW, RegisterClassW, RemovePropW, SET_WINDOW_POS_FLAGS, SHOW_WINDOW_CMD, SMTO_ABORTIFHUNG, SW_HIDE,
-    SW_RESTORE, SW_SHOW, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SW_SHOWNA, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOMOVE,
-    SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SendMessageTimeoutW, SendMessageW,
+    OBJID_WINDOW, PostMessageW, RegisterClassW, RemovePropW, SET_WINDOW_POS_FLAGS, SHOW_WINDOW_CMD, SMTO_ABORTIFHUNG,
+    SW_HIDE, SW_RESTORE, SW_SHOW, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SW_SHOWNA, SW_SHOWNORMAL, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SendMessageTimeoutW, SendMessageW,
     SetForegroundWindow, SetLayeredWindowAttributes, SetPropW, SetWindowLongPtrW, SetWindowPlacement, SetWindowPos,
-    ShowWindow, WINDOW_EX_STYLE, WINDOWPLACEMENT, WINEVENT_OUTOFCONTEXT, WM_GETTEXT, WM_GETTEXTLENGTH, WM_NULL,
-    WM_SETTEXT, WNDCLASSW, WNDPROC, WPF_RESTORETOMAXIMIZED, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    ShowWindow, WINDOW_EX_STYLE, WINDOWPLACEMENT, WINEVENT_OUTOFCONTEXT, WM_CLOSE, WM_GETTEXT, WM_GETTEXTLENGTH,
+    WM_NULL, WM_SETTEXT, WNDCLASSW, WNDPROC, WPF_RESTORETOMAXIMIZED, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
 };
 use windows::core::{BOOL, HSTRING, PCWSTR};
 
 pub mod drop;
 mod of_program;
+mod opened;
 
 pub use of_program::of_program;
+pub use opened::OpenedHook;
 
 /// The most units of a window's text read, more than any path has.
 pub const LONGEST_TEXT: usize = 0x1_0000;
@@ -362,6 +366,17 @@ impl Hwnd {
     pub fn bring_to_front(self) {
         // SAFETY: Windows checks the handle, the only argument.
         let _ = unsafe { SetForegroundWindow(self.get()) };
+    }
+
+    /// Asks the window to close, as its close button does, and doesn't wait for it. Windows refuses for a program that
+    /// runs with more rights than this one.
+    ///
+    /// # Errors
+    ///
+    /// When the handle has no window, or Windows refuses.
+    pub fn close(self) -> Result<(), CallError> {
+        // SAFETY: Windows checks the handle, and the message carries nothing.
+        unsafe { PostMessageW(Some(self.get()), WM_CLOSE, WPARAM(0), LPARAM(0)) }.named("PostMessageW")
     }
 
     /// Asks for `corners`. A window without a title bar has square ones until it does.
@@ -960,6 +975,20 @@ impl Show {
 pub fn allow_to_front(process: u32) {
     // SAFETY: a number only.
     let _ = unsafe { AllowSetForegroundWindow(process) };
+}
+
+/// Lets this process bring a window of its own to the front while another program is there, for what a person asked for
+/// in that one. Windows lets the program that the last input came from, so this moves the mouse by nothing.
+pub fn claim_front() {
+    let event = INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 {
+            mi: MOUSEINPUT::default(),
+        },
+    };
+    // SAFETY: one whole event, whose size is given. It fails while a program with more rights is in front, and then
+    // nothing changes.
+    let _ = unsafe { SendInput(&[event], size_u32::<INPUT>().cast_signed()) };
 }
 
 /// The window in front, which Windows sends the keyboard to. `None` while no window is, as for a moment while one is

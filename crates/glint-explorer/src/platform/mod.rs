@@ -5,6 +5,7 @@ use windows_registry::{CURRENT_USER, Type};
 
 pub mod dragdrop;
 pub mod drive_events;
+pub mod explorer_windows;
 pub mod file_dialog;
 pub mod haptics;
 pub mod launch;

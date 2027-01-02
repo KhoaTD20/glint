@@ -70,6 +70,10 @@ namespace GlintE2E
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
         [DllImport("user32.dll")] static extern bool IsWindow(IntPtr hwnd);
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
+        [DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr hwnd, out uint key, out byte alpha, out uint flags);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHParseDisplayName(string name, IntPtr context, out IntPtr list, uint asked, out uint told);
+        [DllImport("shell32.dll")] static extern int SHOpenFolderAndSelectItems(IntPtr list, uint count, IntPtr items, uint flags);
+        [DllImport("ole32.dll")] static extern void CoTaskMemFree(IntPtr memory);
         [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr hwnd);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
@@ -169,6 +173,26 @@ namespace GlintE2E
         public static bool Maximized(IntPtr h) { return IsZoomed(h); }
         public static bool Minimized(IntPtr h) { return IsIconic(h); }
         public static IntPtr Foreground() { return GetForegroundWindow(); }
+
+        /// Whether the window is on screen and can be seen: not one that is there but drawn with nothing.
+        public static bool Seen(IntPtr h)
+        {
+            uint key, flags;
+            byte alpha;
+            if (!IsWindowVisible(h)) return false;
+            return !(GetLayeredWindowAttributes(h, out key, out alpha, out flags) && (flags & 0x2) != 0 && alpha == 0);
+        }
+
+        /// Asks Windows to show `path` in its folder, as most programs' "Show in folder" does. Zero when Windows did.
+        public static int ShowInFolder(string path)
+        {
+            IntPtr list;
+            uint told;
+            int failed = SHParseDisplayName(path, IntPtr.Zero, out list, 0, out told);
+            if (failed != 0) return failed;
+            try { return SHOpenFolderAndSelectItems(list, 0, IntPtr.Zero, 0); }
+            finally { CoTaskMemFree(list); }
+        }
 
         public static int[] Rect(IntPtr h)
         {
