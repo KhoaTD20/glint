@@ -70,7 +70,8 @@ function Get-ExplorerWindows { return @([GlintE2E.Win]::WindowsOfClass('CabinetW
 # doesn't say when it started.
 function Find-Glint {
     $p = @(Get-Process -Name 'Glint' -ErrorAction SilentlyContinue | ForEach-Object {
-            try { [pscustomobject]@{ Process = $_; Started = $_.StartTime } } catch { Write-Log "  a Glint ended meanwhile: $($_.Exception.Message)" }
+            $started = try { $_.StartTime } catch { $null }
+            if ($started) { [pscustomobject]@{ Process = $_; Started = $started } }
         } | Sort-Object Started | ForEach-Object { $_.Process })
     if ($p.Count -gt 0) { $script:E2E.Pid = $p[0].Id; $script:E2E.Process = $p[0] }
     return ($p.Count -gt 0)
