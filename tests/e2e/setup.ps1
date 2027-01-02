@@ -177,6 +177,12 @@ Add-Check 'install' 'the setup program installs Glint, and changes nothing of Fi
     Assert-Equal (Get-Standing) $script:Before 'folders open with what they did'
 }
 
+# The first window of File Explorer's after somebody signs in also takes its time, and doesn't select the file it was told
+# to: seen without Glint too. Those that Glint is tried with below come after it.
+Add-Check 'explorer-before' 'until Glint is told to take its place, File Explorer opens what programs have it open' {
+    Assert-StaysInExplorer { Start-Process explorer.exe -ArgumentList "`"$env:SystemRoot\Web`"" } 'explorer.exe with a folder'
+}
+
 Add-Check 'question' 'the first start asks whether to take File Explorer''s place; agreeing takes all of it' {
     [void](Start-Process -FilePath $exe -PassThru)
     Assert-Eventually { (Find-Glint) -and (Get-MainWindow) } 'Glint shows its window' 60

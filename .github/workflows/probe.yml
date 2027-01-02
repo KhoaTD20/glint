@@ -4,16 +4,30 @@ on:
     branches: [claude/probe-select]
 permissions:
   contents: read
+  actions: read
 jobs:
   probe:
     runs-on: windows-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        turn: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          toolchain: stable
-      - run: cargo run --locked -p glint-win --example probe
-        shell: pwsh
+          name: Glint-setup
+          path: setup
+          run-id: 53269267964
+          github-token: ${{ github.token }}
+      - shell: pwsh
+        run: |
+          $env:TEMP = $env:TMP = "$env:LOCALAPPDATA\Temp"
+          powershell -STA -NoProfile -ExecutionPolicy Bypass -File tests\e2e\setup.ps1 -Setup setup\Glint-setup.exe -Out trial
+          $code = $LASTEXITCODE
+          $said = if (Test-Path trial\results.txt) { (Get-Content trial\results.txt -Encoding utf8) -join '%0A' } else { "it ended early, with code $code" }
+          Write-Host "::$($code ? 'error' : 'notice') title=The setup program's trial::$said"
+          exit $code
