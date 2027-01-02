@@ -15,7 +15,7 @@ public static class W {
   public static string Text(IntPtr h) { var b = new StringBuilder(300); GetWindowText(h, b, 300); return b.ToString(); }
   public static IntPtr[] Of(int pid) { var l = new List<IntPtr>(); EnumWindows((h, x) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) l.Add(h); return true; }, IntPtr.Zero); return l.ToArray(); }
   public static bool Ready(IntPtr h) { return h != IntPtr.Zero && IsWindowVisible(h) && IsWindowEnabled(h); }
-  public static void Click(IntPtr h) { PostMessage(h, 0xF5, IntPtr.Zero, IntPtr.Zero); }
+  public static void Click(IntPtr w, IntPtr h) { PostMessage(w, 0x111, (IntPtr)1, h); }
   [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, P p, IntPtr l);
   [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr h);
   public static string Parts(IntPtr w) { var b = new StringBuilder(); EnumChildWindows(w, (h, x) => { var t = Text(h); if (t != "" && IsWindowVisible(h)) b.Append(" | " + GetDlgCtrlID(h) + (IsWindowEnabled(h) ? "" : " off") + ": " + t.Replace("\r", " ").Replace("\n", " ")); return true; }, IntPtr.Zero); return b.ToString(); }
@@ -35,7 +35,7 @@ while ($clock.Elapsed.TotalSeconds -lt 50 -and -not $p.HasExited) {
         $is = "on $([W]::On($w)) $([W]::Class($w)) '$([W]::Text($w))'$([W]::Parts($w))"
         if (-not $said[$is]) { $said[$is] = 1; Write-Host "$([int]$clock.Elapsed.TotalSeconds)s window $is" }
         $b = [W]::GetDlgItem($w, 1)
-        if ([W]::On($w) -and [W]::Ready($b)) { Write-Host "press '$([W]::Text($b))'"; [W]::Click($b) }
+        if ([W]::On($w) -and [W]::Ready($b)) { Write-Host "press '$([W]::Text($b))'"; [W]::Click($w, $b) }
     }
 }
 if ($n -eq 0) { Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'setup|glint|nsis' } | ForEach-Object { Write-Host "running: $($_.ProcessId) $($_.Name) $($_.CommandLine)" } }
