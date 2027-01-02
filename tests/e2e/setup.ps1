@@ -177,6 +177,10 @@ Add-Check 'install' 'the setup program installs Glint, and changes nothing of Fi
     Assert-Equal (Get-Standing) $script:Before 'folders open with what they did'
 }
 
+Add-Check 'explorer-before' 'until Glint is told to take its place, File Explorer opens what programs have it open' {
+    Assert-StaysInExplorer { Start-Process explorer.exe -ArgumentList "`"$env:SystemRoot\Web`"" } 'explorer.exe with a folder'
+}
+
 Add-Check 'question' 'the first start asks whether to take File Explorer''s place; agreeing takes all of it' {
     [void](Start-Process -FilePath $exe -PassThru)
     Assert-Eventually { (Find-Glint) -and (Get-MainWindow) } 'Glint shows its window' 60
@@ -217,14 +221,18 @@ Add-Check 'win-e' 'Win+E brings Glint, not File Explorer' {
 Add-Check 'select' 'a program that has File Explorer show a file (explorer.exe /select) shows it in Glint' {
     New-Item -ItemType Directory -Force -Path $shown | Out-Null
     foreach ($name in 'a first.txt', $picture, 'z last.txt') { Set-Content -LiteralPath (Join-Path $shown $name) -Value 'x' }
-    $file = Join-Path $shown $picture
-    Assert-ShownInGlint { Start-Process explorer.exe -ArgumentList "/select,`"$file`"" } 'glint-trial shown' $picture 'explorer.exe /select'
+    # File Explorer doesn't select the file in a folder that it shows for the first time, without Glint either, so there
+    # is nothing for Glint to read then: the folder is what it can show.
+    $turn = 0
+    foreach ($name in 'a first.txt', $picture, 'z last.txt') {
+        $turn++
+        Open-Path "$env:SystemRoot\Web"
+        Assert-Eventually { (Get-TabTitle) -eq 'Web' } 'Glint shows another folder' 10
+        $file = Join-Path $shown $name
+        $selected = if ($turn -gt 1) { $name } else { '' }
+        Assert-ShownInGlint { Start-Process explorer.exe -ArgumentList "/select,`"$file`"" } 'glint-trial shown' $selected "explorer.exe /select, time $turn"
+    }
     Save-Picture 'select'
-    # Again, now that a tab shows the folder.
-    $file = Join-Path $shown 'z last.txt'
-    Open-Path "$env:SystemRoot\Web"
-    Assert-Eventually { (Get-TabTitle) -eq 'Web' } 'Glint shows another folder' 10
-    Assert-ShownInGlint { Start-Process explorer.exe -ArgumentList "/select,`"$file`"" } 'glint-trial shown' 'z last.txt' 'explorer.exe /select, a second time'
 }
 
 Add-Check 'show-in-folder' 'so does one that asks Windows for it' {

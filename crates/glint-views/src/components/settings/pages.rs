@@ -1027,6 +1027,11 @@ pub const SEARCH: &[Entry] = &[
     ),
     entry(
         Page::Windows,
+        glint_model::english!("Show File Explorer's windows in Glint"),
+        "explorer.exe other programs apps show in folder open file location chat download taskbar replace",
+    ),
+    entry(
+        Page::Windows,
         glint_model::english!("Win+E opens Glint"),
         "explorer windows key shortcut this pc replace",
     ),
