@@ -154,7 +154,10 @@ function Assert-BrowserShows {
         $press = {
             param($Button)
             Assert-True ([GlintE2E.Win]::Focus($window.Handle)) 'the browser is in front'
-            Start-Sleep -Milliseconds 700
+            # Firefox passes over a click in the first second after it came to the front.
+            Start-Sleep -Milliseconds 1500
+            $under = [System.Windows.Automation.AutomationElement]::FromPoint((New-Object System.Windows.Point $Button.x, $Button.y)).Current
+            Write-Log "  pressed in ${Kind}: $($under.ControlType.ProgrammaticName) '$($under.Name)' of $((Get-Process -Id $under.ProcessId).Name), at $($Button.x),$($Button.y)"
             [GlintE2E.Win]::Click($Button.x, $Button.y, $false)
         }
         $elsewhere = {
