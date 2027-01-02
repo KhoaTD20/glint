@@ -286,6 +286,7 @@ namespace GlintE2E
         static extern bool CreateProcessAsUser(IntPtr token, string app, StringBuilder command, IntPtr process, IntPtr thread,
             bool inherit, uint flags, IntPtr environment, string folder, ref STARTUPINFO start, out PROCESS_INFORMATION made);
         [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr memory);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
 
         public static int[] Rect(IntPtr h)
         {
