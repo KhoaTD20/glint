@@ -324,8 +324,6 @@ Add-Check 'show-in-folder' 'so does one that asks Windows for it' {
 Add-Check 'fewer-rights' 'a Glint that runs as administrator takes folders from the programs that don''t' {
     [void](Find-Glint)
     $first = $script:E2E.Pid
-    Write-Log "  first: $first, $([GlintE2E.Win]::Describe([GlintE2E.Win]::Foreground()).Title)"
-    $code = [GlintE2E.Win]::RunWithFewerRights("cmd /c whoami /groups > C:\Users\Public\who.txt"); Start-Sleep 3; Write-Log "  cmd: $code"; Get-Content C:\Users\Public\who.txt -ErrorAction SilentlyContinue | Select-String 'Administrators|Label' | ForEach-Object { Write-Log "  who: $_" }
     foreach ($place in @('System32', 'Web')) {
         Assert-NoExplorer { Assert-Equal ([GlintE2E.Win]::RunWithFewerRights("`"$exe`" `"$env:SystemRoot\$place`"")) 0 "Glint is run on $place" } $place "$place, from a program with fewer rights"
         Assert-Eventually { @(Get-Process -Name 'Glint' -ErrorAction SilentlyContinue).Count -eq 1 } 'no second Glint is left running' 15

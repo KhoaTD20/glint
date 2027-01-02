@@ -103,7 +103,7 @@ async function firefox(url) {
     };
     await until(30, "the driver", () => send("GET", "/status"));
     // Firefox gives up the rights of an administrator, which the trial runs with, and would reach no Glint that has them.
-    const asked = { pageLoadStrategy: "none", "moz:firefoxOptions": { args: ["--no-deelevate"] } };
+    const asked = { pageLoadStrategy: "none", "moz:firefoxOptions": { args: [] } };
     const { sessionId } = await send("POST", "/session", { capabilities: { alwaysMatch: asked } });
     const session = `/session/${sessionId}`;
     await send("POST", `${session}/window/rect`, { x: 0, y: 0, width: 1000, height: 700 });
