@@ -957,8 +957,7 @@ mod imp {
                 assert!(!verbs.settle_asked(true).unwrap(), "nothing is left to take");
                 verbs.set(false, false).unwrap();
                 assert_eq!(dump(&scratch.0), before);
-                let (key, _) = command.rsplit_once('\\').unwrap();
-                registry::delete_tree(key).unwrap();
+                registry::delete_tree(&verbs.classes).unwrap();
             }
 
             // A copy moved since: they run this one once folders are set to open here again.
