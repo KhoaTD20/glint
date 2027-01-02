@@ -184,7 +184,10 @@ tests/e2e/
 
 `setup.ps1 -Setup <Glint-setup.exe> -Out <folder>` installs Glint the way a person does and checks on a real Windows
 that it takes File Explorer's place and gives it back, also where another program starts `explorer.exe` itself: the folder
-comes up in Glint with the file selected, and no window of File Explorer's is left. Its notes say how long that took and
-how long File Explorer's window was seen. It changes the Windows account it runs in, so it is for a PC that
-is thrown away afterwards: the setup workflow (`.github/workflows/setup.yml`) runs it, and a virtual machine will do. It
-refuses a PC that has Glint.
+comes up in Glint with the file selected, and no window of File Explorer's is left. It also downloads a file with Chrome,
+Edge and Firefox (`lib/browser.mjs`, which needs Node.js 22) and presses, with the mouse, the browser's button that shows
+it in its folder, and Edge's for the folder itself: File Explorer may open no window for those, not even for a moment.
+Firefox is driven by geckodriver, which it finds by `GECKOWEBDRIVER`, as on GitHub's runners. Its notes say how long
+`explorer.exe` took to end in Glint and how long File Explorer's window was seen. It changes the Windows account it runs
+in, so it is for a PC that is thrown away afterwards: the setup workflow (`.github/workflows/setup.yml`) runs it, and a
+virtual machine will do. It refuses a PC that has Glint.
