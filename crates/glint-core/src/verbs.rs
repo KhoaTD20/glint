@@ -376,9 +376,10 @@ mod imp {
             registry::delete_value(&verb, PREVIOUS)
         }
 
-        /// Keeps the drives, This PC and the Recycle Bin in step with the folders' default, as [`settle_asked`] does
-        /// the verbs that apps name: taken where folders open here and nothing else has the default (a copy from before they were taken
-        /// left them), given back where folders don't. Only an installed copy takes them. Whether anything changed.
+        /// Keeps the drives, This PC and the Recycle Bin in step with the folders' default, as [`settle_asked`] does the
+        /// verbs that apps name: taken where folders open here and nothing else has the default (a copy from before they
+        /// were taken left them), given back where folders don't. Only an installed copy takes them. Whether anything
+        /// changed.
         ///
         /// # Errors
         ///
