@@ -821,6 +821,8 @@ fn changes_sent_while_one_is_made_wait_for_it_and_only_the_last_is_made(cx: &mut
 fn a_shortcut_that_is_taken_is_said_by_one_start_and_by_none_of_a_portable_copy(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut w = world(cx);
+    // What was said is kept in the saved state.
+    w.cx.update(|cx| persistence::init_with(cx, AppState::default()));
     let mut said = |keys: &str, at_start| {
         let ask = ShortcutAsk {
             keys: Some(keys.into()),
