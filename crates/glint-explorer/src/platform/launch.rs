@@ -368,15 +368,46 @@ fn is_shell_location(arg: &str) -> bool {
     })
 }
 
-/// Opens what the app can't in File Explorer, with its own "open" (which stays File Explorer's even
-/// when folders open here by default, so this can't come back here).
+/// How File Explorer is given something, so that it can't come back here: folders' "open" and "explore" are this app's
+/// while folders open here by default.
+#[derive(Debug, PartialEq, Eq)]
+enum Given {
+    /// A folder or a drive, also one that can't be read or isn't there.
+    Folder,
+    /// A place by one of Windows' names, such as `shell:Libraries`.
+    Named,
+    /// A URL or a file, which Windows opens with the app for it.
+    Opened,
+}
+
+impl Given {
+    fn of(item: &OsStr) -> Self {
+        // What isn't valid Unicode is a path.
+        let text = item.to_str().unwrap_or_default();
+        if text.starts_with("::") || after_prefix(text, "shell:").is_some() {
+            Self::Named
+        } else if is_shell_location(text) || fsx::stat(Path::new(item)).is_some_and(|info| !info.dir) {
+            Self::Opened
+        } else {
+            Self::Folder
+        }
+    }
+}
+
+/// Opens what the app can't in File Explorer, in a way that stays File Explorer's even when folders open here by
+/// default, so this can't come back here.
 pub fn hand_to_explorer<S: AsRef<OsStr>>(items: &[S]) {
-    // File Explorer's "open" is a COM verb. A thread already in the multithreaded apartment stays in it.
+    // File Explorer's verbs are COM objects. A thread already in the multithreaded apartment stays in it.
     let _apartment = Sta::enter().ok();
     for item in items {
+        let item = item.as_ref();
         next_stays();
         // Windows tells the user itself what it can't open.
-        let _ = shell::open::with_open_verb(item.as_ref());
+        let _ = match Given::of(item) {
+            Given::Folder => shell::open::in_file_explorer(item),
+            Given::Named => shell::open::named_in_file_explorer(item),
+            Given::Opened => shell::open::with_open_verb(item),
+        };
     }
 }
 
@@ -1170,6 +1201,38 @@ mod tests {
         // Missing: File Explorer says so, as it would have.
         let missing = dir.join("missing");
         assert_eq!(parse("missing").explorer, [missing.to_string_lossy().into_owned()]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn file_explorer_is_given_a_folder_by_what_stays_its_own() {
+        let dir = scratch("given");
+        let file = dir.join("sub folder").join("notes.txt");
+        let given = |item: &Path| Given::of(item.as_os_str());
+        // Also what can't be read or isn't there: "open" would bring it back here.
+        for folder in [
+            dir.as_path(),
+            &dir.join("missing"),
+            Path::new(r"C:\"),
+            Path::new(r"Q:\"),
+            Path::new(r"\\no-such-server\share"),
+        ] {
+            assert_eq!(given(folder), Given::Folder, "{}", folder.display());
+        }
+        for named in [
+            "shell:::{26EE0668-A00A-44D7-9371-BEB064C98683}",
+            "SHELL:Libraries",
+            "::{26EE0668}",
+        ] {
+            assert_eq!(given(Path::new(named)), Given::Named, "{named}");
+        }
+        for opened in [
+            Path::new("search-ms:query=report"),
+            Path::new("https://example.com"),
+            &file,
+        ] {
+            assert_eq!(given(opened), Given::Opened, "{}", opened.display());
+        }
         let _ = fs::remove_dir_all(&dir);
     }
 

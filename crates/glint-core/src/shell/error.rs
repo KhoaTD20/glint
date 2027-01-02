@@ -41,6 +41,12 @@ impl From<CallError> for WindowsError {
     }
 }
 
+impl From<io::Error> for WindowsError {
+    fn from(e: io::Error) -> Self {
+        windows::core::Error::from(e).into()
+    }
+}
+
 /// Why an operation in this module failed. The window shows the text, Glint's words in the interface's language and
 /// Windows' as it gives them.
 #[derive(Debug, thiserror::Error)]

@@ -143,21 +143,30 @@ mod imp {
         ),
     ];
     /// The keys above the verbs, children first, removed once nothing is left in them.
-    const PARENTS: [&str; 6] = [
+    const PARENTS: [&str; 8] = [
         r"Directory\Background\shell",
         r"Directory\Background",
         r"Directory\shell",
         "Directory",
         r"Drive\shell",
         "Drive",
+        r"Folder\shell",
+        "Folder",
     ];
     /// Kept in each verb that is the default while folders open here: the default it replaced, to put back.
     const PREVIOUS: &str = "PreviousDefault";
-    /// The verb an app names to have a folder shown in a file manager, as Chromium and Electron apps do for their
-    /// "Open folder". Windows keeps its own off every menu ([`HIDDEN`]), and so is this one, so taking it while
-    /// folders open here changes nothing File Explorer shows. "open" is never taken: it stays File Explorer's
-    /// own, on every folder's menu, and is where the app hands what it can't open (`hand_to_explorer`).
-    const EXPLORE: &str = "explore";
+    /// The verbs that apps name to have a folder shown, whatever its default is: Chromium and Electron apps "explore",
+    /// which Edge's *Open downloads folder* names for the class above all folders, and others "open".
+    ///
+    /// Windows keeps its own "explore" off every menu ([`HIDDEN`]), and so are these, so taking them while folders open
+    /// here changes nothing File Explorer shows: the *Open* on its menus is that of `Folder`, which stays its own.
+    /// "opennewwindow" is never taken: it is where the app hands what it can't open (`hand_to_explorer`).
+    const ASKED: [&str; 4] = [
+        r"Directory\shell\explore",
+        r"Directory\shell\open",
+        r"Drive\shell\open",
+        r"Folder\shell\explore",
+    ];
     /// The value that keeps a verb off the menu: only an app naming the verb runs it.
     const HIDDEN: &str = "ProgrammaticAccessOnly";
     const CLASSES: &str = r"Software\Classes";
@@ -196,10 +205,6 @@ mod imp {
 
         fn key(&self, place: &str) -> String {
             format!(r"{}\{place}\{}", self.classes, self.name)
-        }
-
-        fn folders(&self) -> String {
-            self.verbs_of(FOLDERS)
         }
 
         /// The key above the verbs of `place`, whose default value names the one a double-click runs.
@@ -286,7 +291,7 @@ mod imp {
         }
 
         /// Makes the entries of folders and drives the default, and those that This PC and the Recycle Bin get, and
-        /// takes "explore" with them.
+        /// takes the verbs that apps name ([`ASKED`]) with them.
         ///
         /// # Errors
         ///
@@ -297,7 +302,7 @@ mod imp {
             for (place, target) in NAMED {
                 self.take_named(place, target)?;
             }
-            self.take_explore()
+            self.take_asked()
         }
 
         /// Makes the entry of `place` the default, keeping what was the default (if anything) to put back.
@@ -325,7 +330,7 @@ mod imp {
         }
 
         /// Puts back the defaults from before, but where something else has changed one since, takes out the entries of
-        /// This PC and the Recycle Bin, and gives "explore" back.
+        /// This PC and the Recycle Bin, and gives the verbs that apps name back.
         ///
         /// # Errors
         ///
@@ -333,7 +338,7 @@ mod imp {
         fn give_back_default(&self) -> io::Result<()> {
             self.give_back_default_of(FOLDERS)?;
             self.give_back_rest()?;
-            self.give_back_explore()
+            self.give_back_asked()
         }
 
         /// Gives back what comes with the folders' default: the drives', This PC's and the Recycle Bin's.
@@ -371,15 +376,15 @@ mod imp {
             registry::delete_value(&verb, PREVIOUS)
         }
 
-        /// Keeps the drives, This PC and the Recycle Bin in step with the folders' default, as [`settle_explore`] does
-        /// "explore": taken where folders open here and nothing else has the default (a copy from before they were taken
+        /// Keeps the drives, This PC and the Recycle Bin in step with the folders' default, as [`settle_asked`] does
+        /// the verbs that apps name: taken where folders open here and nothing else has the default (a copy from before they were taken
         /// left them), given back where folders don't. Only an installed copy takes them. Whether anything changed.
         ///
         /// # Errors
         ///
         /// When a registry entry can't be read, written or deleted.
         ///
-        /// [`settle_explore`]: Self::settle_explore
+        /// [`settle_asked`]: Self::settle_asked
         fn settle_rest(&self, installed: bool) -> io::Result<bool> {
             let (_, by_default) = self.status();
             let places = || std::iter::once(DRIVES).chain(NAMED.map(|(place, _)| place));
@@ -404,59 +409,68 @@ mod imp {
             Ok(changed)
         }
 
-        fn explore_key(&self) -> String {
-            format!(r"{}\{EXPLORE}", self.folders())
+        /// The exe that `asked`, one of [`ASKED`], runs when it's this app's: another app's isn't Glint's to change or
+        /// remove.
+        fn asked_exe(&self, asked: &str) -> Option<String> {
+            self.own_exe(&format!(r"{}\command", self.verbs_of(asked)))
         }
 
-        /// The exe "explore" runs when it's this app's: another app's isn't Glint's to change or remove.
-        fn explore_exe(&self) -> Option<String> {
-            self.own_exe(&format!(r"{}\command", self.explore_key()))
-        }
-
-        /// Makes "explore" on a folder run this copy, unless another app has taken it. It stays off the folder's
-        /// menu, as Windows' own does.
+        /// Makes the verbs that apps name run this copy, but those another app has taken. They stay off the folders'
+        /// menus, as Windows' own "explore" does.
         ///
         /// # Errors
         ///
         /// When a registry entry can't be written.
-        fn take_explore(&self) -> io::Result<()> {
-            let key = self.explore_key();
-            if registry::exists(&key) && self.explore_exe().is_none() {
-                return Ok(());
-            }
-            // The command first: an entry is never there without it.
-            registry::set_string(&format!(r"{key}\command"), "", &self.command())?;
-            registry::set_string(&key, HIDDEN, "")
-        }
-
-        /// Removes "explore" where it runs a Glint, which gives it back to File Explorer.
-        ///
-        /// # Errors
-        ///
-        /// When a registry entry can't be deleted.
-        fn give_back_explore(&self) -> io::Result<()> {
-            if self.explore_exe().is_some() {
-                registry::delete_tree(&self.explore_key())?;
+        fn take_asked(&self) -> io::Result<()> {
+            for asked in ASKED {
+                let key = self.verbs_of(asked);
+                if registry::exists(&key) && self.asked_exe(asked).is_none() {
+                    continue;
+                }
+                // The command first: an entry is never there without it.
+                let command = format!(r"{key}\command");
+                registry::set_string(&command, "", &self.command())?;
+                // Windows' own, for all folders, names a COM object that would be run instead.
+                registry::set_string(&command, "DelegateExecute", "")?;
+                registry::set_string(&key, HIDDEN, "")?;
             }
             Ok(())
         }
 
-        /// Keeps "explore" in step with the default: taken where folders open here (a copy from before it was
-        /// taken has the default without it), given back where they don't (something else took the default
-        /// since). Only an installed copy takes it. Whether anything changed.
+        /// Removes the verbs that apps name where they run a Glint, which gives them back to File Explorer.
+        ///
+        /// # Errors
+        ///
+        /// When a registry entry can't be deleted.
+        fn give_back_asked(&self) -> io::Result<()> {
+            for asked in ASKED {
+                if self.asked_exe(asked).is_some() {
+                    registry::delete_tree(&self.verbs_of(asked))?;
+                }
+            }
+            for parent in [r"Folder\shell", "Folder"] {
+                registry::delete_if_empty(&format!(r"{}\{parent}", self.classes))?;
+            }
+            Ok(())
+        }
+
+        /// Keeps the verbs that apps name in step with the default: taken where folders open here (a copy from before
+        /// one was taken has the default without it), given back where they don't (something else took the default
+        /// since). Only an installed copy takes them. Whether anything changed.
         ///
         /// # Errors
         ///
         /// When a registry entry can't be written or deleted.
-        fn settle_explore(&self, installed: bool) -> io::Result<bool> {
-            let ours = self.explore_exe().is_some();
+        fn settle_asked(&self, installed: bool) -> io::Result<bool> {
+            let ours = || ASKED.iter().filter(|asked| self.asked_exe(asked).is_some()).count();
+            let before = ours();
             let (_, by_default) = self.status();
-            if by_default && installed && !ours {
-                self.take_explore()?;
-                return Ok(self.explore_exe().is_some());
+            if by_default && installed && before < ASKED.len() {
+                self.take_asked()?;
+                return Ok(ours() > before);
             }
-            if !by_default && ours {
-                self.give_back_explore()?;
+            if !by_default && before > 0 {
+                self.give_back_asked()?;
                 for parent in PARENTS {
                     registry::delete_if_empty(&format!(r"{}\{parent}", self.classes))?;
                 }
@@ -472,7 +486,7 @@ mod imp {
                 .chain(NAMED.map(|(place, _)| place))
                 .filter_map(|place| registry::get_string(&format!(r"{}\command", self.key(place)), ""))
                 .filter_map(|command| Some(command.strip_prefix('"')?.split('"').next()?.to_string()))
-                .chain(self.explore_exe())
+                .chain(ASKED.iter().filter_map(|asked| self.asked_exe(asked)))
                 .chain(self.win_e_exe())
                 .collect()
         }
@@ -663,9 +677,9 @@ mod imp {
         let Some(verbs) = Verbs::for_app(app) else { return };
         let installed = installed_exe().is_some();
         if verbs.exes().iter().all(|exe| Path::new(exe).exists()) {
-            let explore = verbs.settle_explore(installed).unwrap_or(false);
+            let asked = verbs.settle_asked(installed).unwrap_or(false);
             let rest = verbs.settle_rest(installed).unwrap_or(false);
-            if explore || rest {
+            if asked || rest {
                 glint_win::shell::associations_changed();
             }
             return;
@@ -859,7 +873,7 @@ mod imp {
         fn opening_folders_by_default_puts_back_what_was_there() {
             let scratch = Scratch::new("default");
             let verbs = scratch.verbs();
-            let folders = verbs.folders();
+            let folders = verbs.verbs_of(FOLDERS);
 
             // Nothing there before: nothing there after.
             let before = dump(&scratch.0);
@@ -899,76 +913,97 @@ mod imp {
         }
 
         #[test]
-        fn explore_goes_with_opening_folders_by_default() {
-            let scratch = Scratch::new("explore");
+        fn the_verbs_apps_name_go_with_opening_folders_by_default() {
+            let scratch = Scratch::new("asked");
             let verbs = scratch.verbs();
-            let command = format!(r"{}\command", verbs.explore_key());
+            let keys = ASKED.map(|asked| verbs.verbs_of(asked));
+            let commands = ASKED.map(|asked| format!(r"{}\command", verbs.verbs_of(asked)));
             let ours = r#""C:\Apps\Glint Test\Glint.exe" "%V""#;
             let before = dump(&scratch.0);
 
-            // The menu alone leaves it File Explorer's.
+            // The menu alone leaves them File Explorer's.
             verbs.set(true, false).unwrap();
-            assert!(!registry::exists(&verbs.explore_key()));
-            // Folders opening here takes it, and "open" stays as it is.
+            assert!(keys.iter().all(|key| !registry::exists(key)));
             verbs.set(true, true).unwrap();
-            assert_eq!(registry::get_string(&command, "").as_deref(), Some(ours));
-            // Off the menu, as Windows' own is.
-            assert_eq!(registry::get_string(&verbs.explore_key(), HIDDEN).as_deref(), Some(""));
-            assert!(!registry::exists(&format!(r"{}\open", verbs.folders())));
-            assert_eq!(verbs.exes(), [r"C:\Apps\Glint Test\Glint.exe"; 6]);
+            for (key, command) in keys.iter().zip(&commands) {
+                assert_eq!(registry::get_string(command, "").as_deref(), Some(ours));
+                // In place of the COM object that Windows' own runs.
+                assert_eq!(registry::get_string(command, "DelegateExecute").as_deref(), Some(""));
+                // Off the menu, as Windows' own is.
+                assert_eq!(registry::get_string(key, HIDDEN).as_deref(), Some(""));
+            }
+            // What is on File Explorer's menus stays as it is, and so does where Glint hands folders over.
+            for stays in [
+                r"Folder\shell\open",
+                r"Folder\shell\opennewwindow",
+                r"Directory\shell\opennewwindow",
+            ] {
+                assert!(!registry::exists(&verbs.verbs_of(stays)), "{stays}");
+            }
+            assert_eq!(verbs.exes(), [r"C:\Apps\Glint Test\Glint.exe"; 9]);
             verbs.set(true, false).unwrap();
-            assert!(!registry::exists(&verbs.explore_key()));
+            assert!(keys.iter().all(|key| !registry::exists(key)));
             verbs.set(false, false).unwrap();
             assert_eq!(dump(&scratch.0), before);
 
             // Another app's stays, on and off.
-            let other = r#""C:\Other\Files.exe" "%1""#;
-            registry::set_string(&command, "", other).unwrap();
-            let before = dump(&scratch.0);
-            verbs.set(true, true).unwrap();
-            assert_eq!(verbs.status(), (true, true));
-            assert_eq!(registry::get_string(&command, "").as_deref(), Some(other));
-            verbs.set(false, false).unwrap();
-            assert_eq!(dump(&scratch.0), before);
-            registry::delete_tree(&verbs.explore_key()).unwrap();
+            for command in &commands {
+                let other = r#""C:\Other\Files.exe" "%1""#;
+                registry::set_string(command, "", other).unwrap();
+                let before = dump(&scratch.0);
+                verbs.set(true, true).unwrap();
+                assert_eq!(verbs.status(), (true, true));
+                assert_eq!(registry::get_string(command, "").as_deref(), Some(other));
+                assert!(!verbs.settle_asked(true).unwrap(), "nothing is left to take");
+                verbs.set(false, false).unwrap();
+                assert_eq!(dump(&scratch.0), before);
+                let (key, _) = command.rsplit_once('\\').unwrap();
+                registry::delete_tree(key).unwrap();
+            }
 
-            // A copy moved since: it runs this one once folders are set to open here again.
+            // A copy moved since: they run this one once folders are set to open here again.
             verbs.set(true, true).unwrap();
-            registry::set_string(&command, "", r#""D:\Old\Glint.exe" "%V""#).unwrap();
+            for command in &commands {
+                registry::set_string(command, "", r#""D:\Old\Glint.exe" "%V""#).unwrap();
+            }
             verbs.set(true, true).unwrap();
-            assert_eq!(registry::get_string(&command, "").as_deref(), Some(ours));
+            for command in &commands {
+                assert_eq!(registry::get_string(command, "").as_deref(), Some(ours));
+            }
             verbs.set(false, false).unwrap();
         }
 
         #[test]
-        fn explore_is_kept_in_step_with_the_default() {
-            let scratch = Scratch::new("explore_settle");
+        fn the_verbs_apps_name_are_kept_in_step_with_the_default() {
+            let scratch = Scratch::new("asked_settle");
             let verbs = scratch.verbs();
             let before = dump(&scratch.0);
             // Nothing on: nothing to do.
-            assert!(!verbs.settle_explore(true).unwrap());
+            assert!(!verbs.settle_asked(true).unwrap());
             assert_eq!(dump(&scratch.0), before);
 
-            // A copy from before "explore" was taken: the default without it.
+            // A copy from before one was taken: the default without it.
             verbs.set(true, true).unwrap();
             let on = dump(&scratch.0);
-            registry::delete_tree(&verbs.explore_key()).unwrap();
-            // A copy that isn't installed adds nothing.
-            assert!(!verbs.settle_explore(false).unwrap());
-            assert!(!registry::exists(&verbs.explore_key()));
-            assert!(verbs.settle_explore(true).unwrap());
-            assert_eq!(dump(&scratch.0), on);
-            assert!(!verbs.settle_explore(true).unwrap(), "in step already");
+            for asked in ASKED {
+                registry::delete_tree(&verbs.verbs_of(asked)).unwrap();
+                // A copy that isn't installed adds nothing.
+                assert!(!verbs.settle_asked(false).unwrap());
+                assert!(!registry::exists(&verbs.verbs_of(asked)));
+                assert!(verbs.settle_asked(true).unwrap());
+                assert_eq!(dump(&scratch.0), on);
+                assert!(!verbs.settle_asked(true).unwrap(), "in step already");
+            }
 
-            // Something else took the default since: "explore" goes back to File Explorer.
-            registry::set_string(&verbs.folders(), "", "ThirdApp").unwrap();
-            assert!(verbs.settle_explore(false).unwrap());
+            // Something else took the default since: they go back to File Explorer.
+            registry::set_string(&verbs.verbs_of(FOLDERS), "", "ThirdApp").unwrap();
+            assert!(verbs.settle_asked(false).unwrap());
             assert!(verbs.settle_rest(false).unwrap());
-            assert!(!registry::exists(&verbs.explore_key()));
+            assert!(ASKED.iter().all(|asked| !registry::exists(&verbs.verbs_of(asked))));
             assert!(registry::exists(&verbs.key(FOLDERS)), "the menu entry stays");
             verbs.set(false, false).unwrap();
-            registry::delete_value(&verbs.folders(), "").unwrap();
-            registry::delete_if_empty(&verbs.folders()).unwrap();
+            registry::delete_value(&verbs.verbs_of(FOLDERS), "").unwrap();
+            registry::delete_if_empty(&verbs.verbs_of(FOLDERS)).unwrap();
             registry::delete_if_empty(&format!(r"{}\Directory", verbs.classes)).unwrap();
             assert_eq!(dump(&scratch.0), before);
         }
@@ -1216,7 +1251,7 @@ mod imp {
             };
 
             // With another default, which goes back as it was.
-            let folders = verbs.folders();
+            let folders = verbs.verbs_of(FOLDERS);
             registry::set(
                 &folders,
                 "",
@@ -1398,7 +1433,7 @@ mod imp {
             };
 
             // With another default, which goes back as it was. (Software\Classes\CLSID is Windows' own.)
-            let folders = verbs.folders();
+            let folders = verbs.verbs_of(FOLDERS);
             registry::set_string(&folders, "", "OtherApp").unwrap();
             registry::set_string(&format!(r"{folders}\OtherApp\command"), "", r#""C:\Other.exe" "%1""#).unwrap();
             registry::create(&format!(r"{}\CLSID", verbs.classes)).unwrap();
@@ -1429,7 +1464,7 @@ mod imp {
             assert_eq!(verbs.status(), (false, false));
             assert_eq!(registry::get_string(&folders, "").as_deref(), Some("ThirdApp"));
             assert!(!registry::exists(&verbs.key(FOLDERS)));
-            assert!(!registry::exists(&verbs.explore_key()));
+            assert!(ASKED.iter().all(|asked| !registry::exists(&verbs.verbs_of(asked))));
         }
 
         /// Why the folder and Explore verbs couldn't be set is said in the interface's language.

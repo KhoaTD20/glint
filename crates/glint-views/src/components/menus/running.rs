@@ -244,7 +244,7 @@ impl MenuHost {
                 }
             }
             Task::OpenInFileExplorer(folder) => {
-                // Shown by File Explorer's own "open" verb, which can take a moment: off the UI thread.
+                // File Explorer's own verb can take a moment: off the UI thread.
                 cx.background_spawn(async move { crate::platform::launch::hand_to_explorer(&[folder.os_text()]) })
                     .detach();
             }

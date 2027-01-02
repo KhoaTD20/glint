@@ -5,7 +5,8 @@
 
 use super::errors::RevealError;
 use super::nav::same_item;
-use glint_core::explorer_windows::next_stays;
+use glint_core::explorer_windows::{next_stays, show_in_file_explorer};
+use glint_core::verbs::folders_open_here;
 use glint_model::paths::parent_path;
 use glint_win::com::Sta;
 use glint_win::shell_windows::{self, SelectError};
@@ -38,7 +39,8 @@ pub(super) fn by_folder(paths: &[PathBuf]) -> Vec<(PathBuf, Vec<PathBuf>)> {
     groups
 }
 
-/// Shows the items in File Explorer, selected: one window for each folder they are in.
+/// Shows the items in File Explorer, selected: one window for each folder they are in. Where folders open in Glint,
+/// Windows' call for it would show them here, so File Explorer is started itself, which selects one item of each folder.
 ///
 /// # Errors
 ///
@@ -46,6 +48,14 @@ pub(super) fn by_folder(paths: &[PathBuf]) -> Vec<(PathBuf, Vec<PathBuf>)> {
 /// File Explorer can't open it and select the items.
 pub(super) fn reveal(paths: &[PathBuf]) -> Result<(), RevealError> {
     if paths.is_empty() {
+        return Ok(());
+    }
+    if folders_open_here() {
+        for (_, items) in by_folder(paths) {
+            if let Some(item) = items.first() {
+                show_in_file_explorer(item).map_err(|error| RevealError::NotShown(error.into()))?;
+            }
+        }
         return Ok(());
     }
     // A thread already in the multithreaded apartment stays in it.

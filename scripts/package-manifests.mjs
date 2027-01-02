@@ -150,15 +150,16 @@ if ($cmd -eq 'uninstall') {
         $command.Close()
         if ($ours) { $classes.DeleteSubKeyTree($winE); $changed = $true }
     }
-    # 'explore', which apps name to have a folder shown, taken while folders open in Glint by default.
-    $command = $classes.OpenSubKey('Directory\shell\explore\command')
-    if ($command) {
+    # The verbs that apps name to have a folder shown, taken while folders open in Glint by default.
+    foreach ($asked in 'Directory\shell\explore', 'Directory\shell\open', 'Drive\shell\open', 'Folder\shell\explore') {
+        $command = $classes.OpenSubKey("$asked\command")
+        if (-not $command) { continue }
         $ours = "$($command.GetValue(''))".StartsWith($exe, 'OrdinalIgnoreCase')
         $command.Close()
-        if ($ours) { $classes.DeleteSubKeyTree('Directory\shell\explore'); $changed = $true }
+        if ($ours) { $classes.DeleteSubKeyTree($asked); $changed = $true }
     }
     if ($changed) {
-        foreach ($parent in 'Directory\Background\shell', 'Directory\Background', 'Directory\shell', 'Directory', 'Drive\shell', 'Drive', ($named[0] + '\shell'), $named[0], ($named[1] + '\shell'), $named[1], 'CLSID') {
+        foreach ($parent in 'Directory\Background\shell', 'Directory\Background', 'Directory\shell', 'Directory', 'Drive\shell', 'Drive', 'Folder\shell', 'Folder', ($named[0] + '\shell'), $named[0], ($named[1] + '\shell'), $named[1], 'CLSID') {
             $key = $classes.OpenSubKey($parent)
             if ($key) {
                 $empty = $key.SubKeyCount -eq 0 -and $key.ValueCount -eq 0

@@ -151,6 +151,15 @@ Var OldDesktopShortcut
   ${EndIf}
 !macroend
 
+; A verb that apps name to have a folder shown, taken while folders open in this copy by default.
+!macro GLINT_REMOVE_ASKED VERB
+  ReadRegStr $R0 HKCU "Software\Classes\${VERB}\command" ""
+  StrCpy $R0 $R0 $R2
+  ${If} $R0 == $R1
+    DeleteRegKey HKCU "Software\Classes\${VERB}"
+  ${EndIf}
+!macroend
+
 ; This PC's or the Recycle Bin's entry, by its class, and the keys above it once empty.
 !macro GLINT_REMOVE_NAMED CLASS
   !insertmacro GLINT_GIVE_BACK_DEFAULT "CLSID\${CLASS}\shell"
@@ -165,12 +174,10 @@ Var OldDesktopShortcut
   StrLen $R2 $R1
   !insertmacro GLINT_GIVE_BACK_DEFAULT "Directory\shell"
   !insertmacro GLINT_GIVE_BACK_DEFAULT "Drive\shell"
-  ; "explore", which apps name to have a folder shown, taken while folders open in this copy by default.
-  ReadRegStr $R0 HKCU "Software\Classes\Directory\shell\explore\command" ""
-  StrCpy $R0 $R0 $R2
-  ${If} $R0 == $R1
-    DeleteRegKey HKCU "Software\Classes\Directory\shell\explore"
-  ${EndIf}
+  !insertmacro GLINT_REMOVE_ASKED "Directory\shell\explore"
+  !insertmacro GLINT_REMOVE_ASKED "Directory\shell\open"
+  !insertmacro GLINT_REMOVE_ASKED "Drive\shell\open"
+  !insertmacro GLINT_REMOVE_ASKED "Folder\shell\explore"
   !insertmacro GLINT_REMOVE_VERB "Directory\shell"
   !insertmacro GLINT_REMOVE_VERB "Directory\Background\shell"
   !insertmacro GLINT_REMOVE_VERB "Drive\shell"
@@ -180,6 +187,8 @@ Var OldDesktopShortcut
   DeleteRegKey /ifempty HKCU "Software\Classes\Directory"
   DeleteRegKey /ifempty HKCU "Software\Classes\Drive\shell"
   DeleteRegKey /ifempty HKCU "Software\Classes\Drive"
+  DeleteRegKey /ifempty HKCU "Software\Classes\Folder\shell"
+  DeleteRegKey /ifempty HKCU "Software\Classes\Folder"
   !insertmacro GLINT_REMOVE_NAMED "{20D04FE0-3AEA-1069-A2D8-08002B30309D}"
   !insertmacro GLINT_REMOVE_NAMED "{645FF040-5081-101B-9F08-00AA002F954E}"
   ; Win+E opening Glint: Windows' own key for it goes, so Win+E opens File Explorer again.

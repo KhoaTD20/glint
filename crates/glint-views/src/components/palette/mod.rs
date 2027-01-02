@@ -816,7 +816,7 @@ fn carry_out(run: Run, window: &mut Window, cx: &mut App) {
             cx,
         ),
         Run::FileExplorer(folder) => {
-            // File Explorer's own "open" verb can take a moment: off the UI thread.
+            // File Explorer's own verb can take a moment: off the UI thread.
             cx.background_spawn(async move { crate::platform::launch::hand_to_explorer(&[folder.os_text()]) })
                 .detach();
         }

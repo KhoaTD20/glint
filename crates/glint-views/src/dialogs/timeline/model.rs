@@ -100,16 +100,10 @@ impl Effects {
                 }
             }),
             show_in_file_explorer: Rc::new(|path, cx| {
-                // `explorer.exe /select,"path"` opens the folder with the file chosen. Starting it is quick, but
-                // it still isn't done on the UI thread.
+                // Starting File Explorer is quick, but it still isn't done on the UI thread.
                 let path = path.to_string();
                 cx.background_spawn(async move {
-                    use std::os::windows::process::CommandExt;
-                    glint_core::explorer_windows::next_stays();
-                    if let Err(error) = std::process::Command::new("explorer.exe")
-                        .raw_arg(format!("/select,\"{path}\""))
-                        .spawn()
-                    {
+                    if let Err(error) = glint_core::explorer_windows::show_in_file_explorer(path.as_ref()) {
                         glint_core::crash::note(format_args!("couldn't start Explorer for {path}: {error}"));
                     }
                 })

@@ -78,26 +78,56 @@ pub fn by_default(owner: Option<Hwnd>, path: &Path) -> Result<(), CallError> {
     unsafe { ShellExecuteExW(&raw mut info) }.named("ShellExecuteExW")
 }
 
-/// Opens `place` with its "open" verb and returns once it has started. That verb stays File Explorer's for folders and
-/// for shell places such as `shell:Libraries` or a `search-ms:` query, even when another app opens folders by default.
-/// Windows tells the user itself when it can't open the place.
+/// Opens `place` with its "open" verb and returns once it has started: a file in its program, and a URL or a `search-ms:`
+/// query where Windows opens those. Another app may have a folder's. Windows tells the user itself when it can't open
+/// the place.
 ///
 /// # Errors
 ///
 /// When Windows can't open it.
 pub fn with_open_verb(place: &OsStr) -> Result<(), CallError> {
+    with_verb(w!("open"), place, 0)
+}
+
+/// Opens `folder` in a window of File Explorer and returns once that has started. Its "opennewwindow" verb stays File
+/// Explorer's for every folder, on a disk or not, even when another app has the default one, "open" and "explore".
+/// Windows tells the user itself when it can't open the folder.
+///
+/// # Errors
+///
+/// When Windows can't open it.
+pub fn in_file_explorer(folder: &OsStr) -> Result<(), CallError> {
+    with_verb(w!("opennewwindow"), folder, 0)
+}
+
+/// As [`in_file_explorer`], for a shell place such as `shell:Libraries` or `::{CLSID}`, which needn't be a folder (a page
+/// of Control Panel isn't): that is opened with its "open" verb.
+///
+/// # Errors
+///
+/// When Windows can't open it.
+pub fn named_in_file_explorer(place: &OsStr) -> Result<(), CallError> {
+    with_verb(w!("opennewwindow"), place, SEE_MASK_FLAG_NO_UI).or_else(|_| with_open_verb(place))
+}
+
+/// Runs `verb` of `place`, with `mask` besides, and returns once it has started.
+///
+/// # Errors
+///
+/// When Windows can't run it.
+fn with_verb(verb: PCWSTR, place: &OsStr, mask: u32) -> Result<(), CallError> {
     let file = HSTRING::from(place);
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_u32::<SHELLEXECUTEINFOW>(),
         // Finished before it returns, since the calling process may end right after.
-        fMask: SEE_MASK_NOASYNC,
-        lpVerb: w!("open"),
+        fMask: SEE_MASK_NOASYNC | mask,
+        lpVerb: verb,
         lpFile: PCWSTR(file.as_ptr()),
         nShow: SW_SHOWNORMAL.0,
         ..Default::default()
     };
-    // SAFETY: `info` has its size set and points to a NUL-terminated literal and to `file`, a NUL-terminated `HSTRING`
-    // that outlives the call.
+    // SAFETY: `info` has its size set and points to the verb, a NUL-terminated literal of the callers above, and to
+    // `file`, a NUL-terminated `HSTRING` that outlives the call.
     unsafe { ShellExecuteExW(&raw mut info) }.named("ShellExecuteExW")
 }
 

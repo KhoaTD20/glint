@@ -18,8 +18,12 @@ use glint_win::message;
 use glint_win::shell_windows::ExplorerView;
 pub use glint_win::shell_windows::Place;
 use glint_win::window::{Hwnd, OpenedHook, each_top_level};
+use std::ffi::OsString;
+use std::io;
 use std::ops::ControlFlow;
-use std::path::PathBuf;
+use std::os::windows::process::CommandExt;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Mutex, OnceLock, PoisonError};
@@ -81,6 +85,21 @@ pub fn set_on(on: bool) {
 pub fn next_stays() {
     let by = Instant::now() + STAYS_WITHIN;
     STAYING.lock().unwrap_or_else(PoisonError::into_inner).push(by);
+}
+
+/// Shows `item` in a window of File Explorer, selected, also where folders open in Glint: `explorer.exe` itself doesn't
+/// ask what folders open with, as Windows' own call for this does.
+///
+/// # Errors
+///
+/// When `explorer.exe` can't be started.
+pub fn show_in_file_explorer(item: &Path) -> io::Result<()> {
+    next_stays();
+    // The quotes are around the path alone, as File Explorer reads it.
+    let mut given = OsString::from("/select,\"");
+    given.push(item);
+    given.push("\"");
+    Command::new("explorer.exe").raw_arg(given).spawn().map(drop)
 }
 
 /// Whether the window that opened `now` is one that Glint asked for, of those in `staying`. It counts for one only.
@@ -258,7 +277,6 @@ fn heal() {
 mod tests {
     use super::*;
     use glint_win::message::{AppMessage, Procedure, Window};
-    use std::ffi::OsString;
     use std::thread::JoinHandle;
 
     fn place(folder: Option<&str>) -> Place {
