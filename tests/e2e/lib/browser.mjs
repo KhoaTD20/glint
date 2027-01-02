@@ -36,7 +36,7 @@ const FIND = `(() => {
     const all = (root) => [...root.querySelectorAll("*")].flatMap((e) => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
     const said = (e) => [e.title, e.getAttribute("aria-label"), e.childElementCount ? "" : e.textContent].join(" ");
     if (globalThis.labels) return all(document).filter((e) => !["style", "script"].includes(e.localName)).map((e) => e.localName + ":" + said(e).replace(/\\s+/g, " ").trim()).filter((t) => !t.endsWith(":")).join(" | ").slice(0, 3000);
-    const button = all(document).find((e) => /show in folder/i.test(said(e)) && e.getBoundingClientRect().width > 0);
+    const button = all(document).find((e) => (globalThis.wanted ?? /show in folder|open containing folder/i).test(said(e)) && e.getBoundingClientRect().width > 0);
     if (!button) return null;
     const r = button.getBoundingClientRect();
     const edge = (outerWidth - innerWidth) / 2;
@@ -89,6 +89,9 @@ async function chromium(program, downloads, url) {
         const tabs = (await (await fetch(at)).json()).map((t) => `${t.type} ${t.url}`).join(" ; ");
         throw new Error(`${error.message}; the page has ${JSON.stringify(result)}; tabs: ${tabs}`);
     });
+    // The button for the whole folder, when the page shows one.
+    const { result } = await ask("Runtime.evaluate", { expression: `globalThis.wanted = /open downloads folder/i; ${FIND}`, returnByValue: true });
+    if (result?.value) place.folder = result.value;
     return { place, close: () => ask("Browser.close").then(() => browser.kill()) };
 }
 

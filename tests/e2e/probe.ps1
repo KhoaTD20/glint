@@ -383,6 +383,12 @@ function Probe-Browser {
     Close-Explorers
     & $show 'nothing open'
     & $show 'again'
+    if ($at.folder) {
+        Set-Foreground; Open-Path "$env:SystemRoot\Web"; Start-Sleep -Seconds 1
+        $file = $at; $at = $at.folder
+        & $show 'the button for the whole folder'
+        $at = $file
+    }
     Set-Foreground; Open-Path "$env:SystemRoot\Web"; Start-Sleep -Seconds 1
     [GlintE2E.Win]::Close((Get-MainWindow).Handle); Start-Sleep -Seconds 2
     Write-Log "   glint window after closing: $([bool](Get-MainWindow)), running: $(@(Get-Process Glint -ErrorAction SilentlyContinue).Count)"
@@ -400,6 +406,49 @@ function Probe-Browser {
     Start-Sleep -Seconds 3
     if (-not $p.HasExited) { $p.Kill() }
 }
+
+
+function Try-Route {
+    param([string]$Called, [scriptblock]$Open, [switch]$Keep, [int]$Seconds = 7)
+    Set-Foreground; Open-Path "$env:SystemRoot\Web"; Start-Sleep -Milliseconds 1200
+    Write-Log "  == $Called; shell windows before: $(Get-ShellWindows)"
+    try { & $Open } catch { Write-Log "   threw: $($_.Exception.Message)" }
+    Watch-Screen $Seconds
+    Clear-Front
+    if (-not $Keep) { Close-Explorers }
+}
+$script:Checks.Add([pscustomobject]@{ Name = 'routes'; Proves = 'every way'; Known = $null; EndsApp = $true; Body = {
+    $downloads = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
+    $zip = Join-Path $downloads 'packed.zip'
+    Set-Content "$downloads\one.txt" 'x'
+    Compress-Archive -Path "$downloads\one.txt" -DestinationPath $zip -Force
+    Write-Log "  .zip: $(cmd /c assoc .zip) / $((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.zip\UserChoice' -ErrorAction SilentlyContinue).ProgId)"
+    $shell = New-Object -ComObject Shell.Application
+    Close-Explorers
+    Try-Route 'a zip, by double-click' { $shell.ShellExecute($zip) }
+    Try-Route 'a zip, by explorer.exe' { Start-Process explorer.exe -ArgumentList "`"$zip`"" }
+    Try-Route 'a folder, verb open' { $shell.ShellExecute($downloads, '', '', 'open') }
+    Try-Route 'a folder, verb explore' { $shell.ShellExecute($downloads, '', '', 'explore') }
+    Try-Route 'a folder, verb opennewwindow' { $shell.ShellExecute($downloads, '', '', 'opennewwindow') }
+    Try-Route 'Shell.Open' { $shell.Open($downloads) }
+    Try-Route 'Shell.Explore' { $shell.Explore($downloads) }
+    Try-Route 'explorer.exe shell:Downloads' { Start-Process explorer.exe -ArgumentList 'shell:Downloads' }
+    Try-Route 'explorer.exe /e,/select' { Start-Process explorer.exe -ArgumentList "/e,/select,`"$downloads\one.txt`"" }
+    Try-Route 'explorer.exe /root' { Start-Process explorer.exe -ArgumentList "/root,`"$downloads`"" }
+    Try-Route 'explorer.exe a file url' { Start-Process explorer.exe -ArgumentList "`"file:///$($downloads -replace '\\','/')`"" }
+    foreach ($key in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced') { Set-ItemProperty $key 'OpenFolderInNewTab' 1 -Type DWord }
+    Open-Stays "$env:SystemRoot\System32"
+    Try-Route 'tabs on: explorer.exe with a folder' { Start-Process explorer.exe -ArgumentList "`"$downloads`"" } -Keep
+    Try-Route 'tabs on: explorer.exe /select' { Start-Process explorer.exe -ArgumentList "/select,`"$downloads\one.txt`"" } -Keep
+    Try-Route 'tabs on: verb open' { $shell.ShellExecute($downloads, '', '', 'open') } -Keep
+    Try-Route 'tabs on: a zip' { $shell.ShellExecute($zip) } -Keep
+    Try-Route 'tabs on: show in folder' { [void][GlintE2E.Win]::ShowInFolder("$downloads\one.txt") }
+    Write-Log '  == Glint not running: show in folder'
+    Get-Process Glint | Stop-Process -Force; Start-Sleep -Seconds 2
+    [void][GlintE2E.Win]::ShowInFolder("$downloads\one.txt")
+    Start-Sleep -Seconds 3; [void](Find-Glint)
+    Watch-Screen 6
+} }) | Out-Null
 
 $script:Notes = @()
 $script:Before = Get-Standing
