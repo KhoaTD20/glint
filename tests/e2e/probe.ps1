@@ -381,6 +381,7 @@ function Probe-Browser {
         [void][GlintE2E.Win]::CaptureScreen((Join-Path $script:E2E.Results "$Kind-$($Called -replace '\W','-')-after.png"))
     }
     Close-Explorers
+    if ($env:OPENVERB) { Set-OpenVerb -Hidden }
     & $show 'nothing open'
     & $show 'again'
     if ($at.folder) {
@@ -417,37 +418,66 @@ function Try-Route {
     Clear-Front
     if (-not $Keep) { Close-Explorers }
 }
-$script:Checks.Add([pscustomobject]@{ Name = 'routes'; Proves = 'every way'; Known = $null; EndsApp = $true; Body = {
-    $downloads = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
-    $zip = Join-Path $downloads 'packed.zip'
-    Set-Content "$downloads\one.txt" 'x'
-    Compress-Archive -Path "$downloads\one.txt" -DestinationPath $zip -Force
-    Write-Log "  .zip: $(cmd /c assoc .zip) / $((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.zip\UserChoice' -ErrorAction SilentlyContinue).ProgId)"
+function Set-OpenVerb {
+    param([switch]$Hidden)
+    foreach ($class in 'Directory', 'Drive') {
+        $key = "HKCU:\Software\Classes\$class\shell\open"
+        New-Item -Path "$key\command" -Force | Out-Null
+        Set-ItemProperty "$key\command" '(default)' "`"$env:LOCALAPPDATA\Glint\Glint.exe`" `"%V`""
+        if ($Hidden) { Set-ItemProperty $key 'ProgrammaticAccessOnly' '' } else { Remove-ItemProperty $key 'ProgrammaticAccessOnly' -ErrorAction SilentlyContinue }
+    }
+    Add-Type -Namespace P -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, IntPtr a, IntPtr b);' -ErrorAction SilentlyContinue
+    [P.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+    Start-Sleep -Seconds 1
+}
+function Write-Menu {
+    param([string]$Called, [string]$Path)
     $shell = New-Object -ComObject Shell.Application
-    Close-Explorers
-    Try-Route 'a zip, by double-click' { $shell.ShellExecute($zip) }
-    Try-Route 'a zip, by explorer.exe' { Start-Process explorer.exe -ArgumentList "`"$zip`"" }
+    $item = if ($Path.Length -le 3) { $shell.NameSpace(17).ParseName($Path) } else { $shell.NameSpace((Split-Path $Path)).ParseName((Split-Path $Path -Leaf)) }
+    Write-Log "  menu of $Path, ${Called}: $(@($item.Verbs() | ForEach-Object { $_.Name }) -join ' | ')"
+}
+function Open-Routes {
+    $shell = New-Object -ComObject Shell.Application
     Try-Route 'a folder, verb open' { $shell.ShellExecute($downloads, '', '', 'open') }
-    Try-Route 'a folder, verb explore' { $shell.ShellExecute($downloads, '', '', 'explore') }
-    Try-Route 'a folder, verb opennewwindow' { $shell.ShellExecute($downloads, '', '', 'opennewwindow') }
-    Try-Route 'Shell.Open' { $shell.Open($downloads) }
-    Try-Route 'Shell.Explore' { $shell.Explore($downloads) }
-    Try-Route 'explorer.exe shell:Downloads' { Start-Process explorer.exe -ArgumentList 'shell:Downloads' }
-    Try-Route 'explorer.exe /e,/select' { Start-Process explorer.exe -ArgumentList "/e,/select,`"$downloads\one.txt`"" }
-    Try-Route 'explorer.exe /root' { Start-Process explorer.exe -ArgumentList "/root,`"$downloads`"" }
-    Try-Route 'explorer.exe a file url' { Start-Process explorer.exe -ArgumentList "`"file:///$($downloads -replace '\\','/')`"" }
-    foreach ($key in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced') { Set-ItemProperty $key 'OpenFolderInNewTab' 1 -Type DWord }
-    Open-Stays "$env:SystemRoot\System32"
-    Try-Route 'tabs on: explorer.exe with a folder' { Start-Process explorer.exe -ArgumentList "`"$downloads`"" } -Keep
-    Try-Route 'tabs on: explorer.exe /select' { Start-Process explorer.exe -ArgumentList "/select,`"$downloads\one.txt`"" } -Keep
-    Try-Route 'tabs on: verb open' { $shell.ShellExecute($downloads, '', '', 'open') } -Keep
-    Try-Route 'tabs on: a zip' { $shell.ShellExecute($zip) } -Keep
-    Try-Route 'tabs on: show in folder' { [void][GlintE2E.Win]::ShowInFolder("$downloads\one.txt") }
-    Write-Log '  == Glint not running: show in folder'
-    Get-Process Glint | Stop-Process -Force; Start-Sleep -Seconds 2
-    [void][GlintE2E.Win]::ShowInFolder("$downloads\one.txt")
-    Start-Sleep -Seconds 3; [void](Find-Glint)
-    Watch-Screen 6
+    Try-Route 'a drive, verb open' { $shell.ShellExecute('C:\', '', '', 'open') }
+    Try-Route 'a folder, default verb' { $shell.ShellExecute($downloads) }
+    Try-Route 'explorer.exe with a folder' { Start-Process explorer.exe -ArgumentList "`"$downloads`"" }
+    Try-Route 'explorer.exe with a drive' { Start-Process explorer.exe -ArgumentList 'C:\' }
+    Try-Route 'explorer.exe /select' { Start-Process explorer.exe -ArgumentList "/select,`"$downloads\one.txt`"" }
+    Try-Route 'show in folder' { [void][GlintE2E.Win]::ShowInFolder("$downloads\one.txt") }
+    Try-Route 'cmd start' { Start-Process cmd.exe -ArgumentList "/c start `"`" `"$downloads`"" -WindowStyle Hidden }
+    Try-Route 'menu: Open of a folder' { $shell.NameSpace((Split-Path $downloads)).ParseName('Downloads').InvokeVerb('open') }
+}
+$script:Checks.Add([pscustomobject]@{ Name = 'open-verb'; Proves = 'open taken'; Known = $null; EndsApp = $true; Body = {
+    $script:downloads = $downloads = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
+    Set-Content "$downloads\one.txt" 'x'
+    Close-Explorers
+    Write-Menu 'as installed' $downloads; Write-Menu 'as installed' 'C:\'
+    Set-OpenVerb -Hidden
+    Write-Menu 'open taken, hidden' $downloads; Write-Menu 'open taken, hidden' 'C:\'
+    Set-OpenVerb
+    Write-Menu 'open taken' $downloads; Write-Menu 'open taken' 'C:\'
+    Set-OpenVerb -Hidden
+    Write-Log '  ######## open taken, Glint running'
+    Open-Routes
+    $shell = New-Object -ComObject Shell.Application
+    Write-Log '  ######## Glint not running: File Explorer keeps what is its own'
+    foreach ($way in 'opennewwindow', 'opennewtab', 'open') {
+        Get-Process Glint -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 2
+        Write-Log "  == verb $way"
+        $shell.ShellExecute($downloads, '', '', $way)
+        Watch-Screen 6; Write-Log "   glints: $(@(Get-Process Glint -ErrorAction SilentlyContinue).Count)"; Close-Explorers
+    }
+    foreach ($given in "`"$downloads`"", 'C:\', "/select,`"$downloads\one.txt`"") {
+        Get-Process Glint -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 2
+        Write-Log "  == explorer.exe $given"
+        Start-Process explorer.exe -ArgumentList $given
+        Watch-Screen 6; Write-Log "   glints: $(@(Get-Process Glint -ErrorAction SilentlyContinue).Count)"; Close-Explorers
+    }
+    Write-Log '  == a place Glint cannot show'
+    Start-Process explorer.exe -ArgumentList 'shell:Fonts'
+    Watch-Screen 6; Close-Explorers
+    Start-Process "$env:LOCALAPPDATA\Glint\Glint.exe"; Start-Sleep -Seconds 3; [void](Find-Glint)
 } }) | Out-Null
 
 $script:Notes = @()
