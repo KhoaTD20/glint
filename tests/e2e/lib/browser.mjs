@@ -7,7 +7,7 @@
 // why it isn't. It closes the browser and ends when the folder has a file called quit, or after five minutes.
 
 import { spawn } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 
@@ -92,7 +92,13 @@ async function chromium(program, downloads, url) {
     // The button for the whole folder, when the page shows one.
     const { result } = await ask("Runtime.evaluate", { expression: `globalThis.wanted = /open downloads folder/i; ${FIND}`, returnByValue: true });
     if (result?.value) place.folder = result.value;
-    return { place, close: () => ask("Browser.close").then(() => browser.kill()) };
+    // As a click on it does, also where it is in a menu that is closed.
+    const showFolder = async () => JSON.stringify(await ask("Runtime.evaluate", {
+        expression: `(() => { const all = (root) => [...root.querySelectorAll("*")].flatMap((e) => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
+            const found = all(document).filter((e) => /open downloads folder/i.test([e.title, e.getAttribute("aria-label"), e.childElementCount ? "" : e.textContent].join(" ")));
+            found[0]?.click(); return found.map((e) => e.localName + "#" + e.id).join(" "); })()`,
+        returnByValue: true, userGesture: true }));
+    return { place, showFolder, close: () => ask("Browser.close").then(() => browser.kill()) };
 }
 
 /** Firefox, by its driver, whose scripts may run in the browser's own window. */
@@ -153,7 +159,13 @@ try {
     // What the browser shows of a download by itself goes meanwhile: it can be over the button.
     await wait(6000);
     writeFileSync(join(folder, "ready.json"), JSON.stringify(driven.place));
-    await until(300, "the end", () => existsSync(join(folder, "quit")));
+    await until(300, "the end", async () => {
+        if (existsSync(join(folder, "folder"))) {
+            rmSync(join(folder, "folder"));
+            writeFileSync(join(folder, "folder.txt"), `${await driven.showFolder?.()}`);
+        }
+        return existsSync(join(folder, "quit"));
+    });
 } catch (error) {
     writeFileSync(join(folder, "failed.txt"), `${error.stack}`);
 }

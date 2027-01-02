@@ -384,12 +384,37 @@ function Probe-Browser {
     if ($env:OPENVERB) { Set-OpenVerb -Hidden }
     & $show 'nothing open'
     & $show 'again'
-    if ($at.folder) {
+    $button = { param([string]$Called)
         Set-Foreground; Open-Path "$env:SystemRoot\Web"; Start-Sleep -Seconds 1
-        $file = $at; $at = $at.folder
-        & $show 'the button for the whole folder'
-        $at = $file
+        Write-Log "  == $Kind, the whole folder, $Called; shell windows before: $(Get-ShellWindows)"
+        Clear-Front; [void][GlintE2E.Win]::Focus($browser.Handle); Start-Sleep -Milliseconds 700
+        Set-Content "$work\folder" 'x'
+        Watch-Screen 7
+        Write-Log "   clicked: $(Get-Content "$work\folder.txt" -ErrorAction SilentlyContinue)"
+        Close-Explorers
     }
+    & $button 'open taken, off the menu'
+    Set-OpenVerb
+    & $button 'open taken, on the menu'
+    Set-OpenVerb -Hidden
+    $trap = "$env:LOCALAPPDATA\Temp\trap.txt"
+    foreach ($class in 'Folder', 'Directory') {
+        foreach ($verb in 'open', 'explore', 'opennewwindow', 'opennewtab', 'opennewprocess') {
+            $key = "HKCU:\Software\Classes\$class\shell\$verb"
+            New-Item -Path "$key\command" -Force | Out-Null
+            Set-ItemProperty "$key\command" '(default)' "cmd.exe /c echo $class $verb [%V] >> `"$trap`""
+            Set-ItemProperty "$key\command" 'DelegateExecute' ''
+            Set-ItemProperty $key 'ProgrammaticAccessOnly' ''
+        }
+    }
+    [P.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Seconds 1
+    & $button 'every verb a trap'
+    Write-Log "   TRAP: $((Get-Content $trap -ErrorAction SilentlyContinue) -join ' ; ')"
+    Set-Content $trap ''
+    & $show 'every verb a trap, show in folder'
+    Write-Log "   TRAP: $((Get-Content $trap -ErrorAction SilentlyContinue) -join ' ; ')"
+    Set-Content "$work\quit" 'x'; Start-Sleep -Seconds 3
+    return
     Set-Foreground; Open-Path "$env:SystemRoot\Web"; Start-Sleep -Seconds 1
     [GlintE2E.Win]::Close((Get-MainWindow).Handle); Start-Sleep -Seconds 2
     Write-Log "   glint window after closing: $([bool](Get-MainWindow)), running: $(@(Get-Process Glint -ErrorAction SilentlyContinue).Count)"
