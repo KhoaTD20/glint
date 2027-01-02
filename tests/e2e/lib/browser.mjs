@@ -35,6 +35,7 @@ async function until(seconds, called, what) {
 const FIND = `(() => {
     const all = (root) => [...root.querySelectorAll("*")].flatMap((e) => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
     const said = (e) => [e.title, e.getAttribute("aria-label"), e.childElementCount ? "" : e.textContent].join(" ");
+    if (globalThis.labels) return all(document).map((e) => e.localName + ":" + said(e).replace(/\\s+/g, " ").trim()).filter((t) => !t.endsWith(":")).join(" | ").slice(0, 3000);
     const button = all(document).find((e) => /show in folder/i.test(said(e)) && e.getBoundingClientRect().width > 0);
     if (!button) return null;
     const r = button.getBoundingClientRect();
@@ -80,9 +81,13 @@ async function chromium(program, downloads, url) {
     await ask("Page.navigate", { url });
     await until(30, "the file", () => existsSync(join(USERPROFILE, "Downloads", name)));
     await ask("Page.navigate", { url: downloads });
-    const place = await until(30, "the button", async () => {
+    const place = await until(20, "the button", async () => {
         const { result } = await ask("Runtime.evaluate", { expression: FIND, returnByValue: true });
         return result?.value;
+    }).catch(async (error) => {
+        const { result } = await ask("Runtime.evaluate", { expression: `globalThis.labels = 1; ${FIND}`, returnByValue: true });
+        const tabs = (await (await fetch(at)).json()).map((t) => `${t.type} ${t.url}`).join(" ; ");
+        throw new Error(`${error.message}; the page has ${JSON.stringify(result)}; tabs: ${tabs}`);
     });
     return { place, close: () => ask("Browser.close").then(() => browser.kill()) };
 }
@@ -92,7 +97,8 @@ async function firefox(url) {
     const port = 4446;
     const driver = spawn(join(GECKOWEBDRIVER, "geckodriver.exe"), ["--port", `${port}`, "--allow-system-access"]);
     const send = async (method, path, body) => {
-        const said = await fetch(`http://127.0.0.1:${port}${path}`, { method, body: body && JSON.stringify(body) });
+        const headers = { "Content-Type": "application/json" };
+        const said = await fetch(`http://127.0.0.1:${port}${path}`, { method, headers, body: body && JSON.stringify(body) });
         const { value } = await said.json();
         if (!said.ok) throw new Error(value?.message ?? said.statusText);
         return value;

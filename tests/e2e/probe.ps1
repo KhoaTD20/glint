@@ -365,6 +365,15 @@ function Probe-Browser {
         Watch-Screen
         [void][GlintE2E.Win]::CaptureScreen((Join-Path $script:E2E.Results "$Kind-$($Called -replace '\W','-')-after.png"))
     }
+    for ($i = 0; $i -lt 4; $i++) {
+        $f = [GlintE2E.Win]::Describe([GlintE2E.Win]::Foreground())
+        if ($f.Class -ne 'Windows.UI.Core.CoreWindow' -and $f.Class -ne 'ApplicationFrameWindow') { break }
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle($f.Handle)
+        $owner = Get-Process -Id $root.Current.ProcessId
+        Write-Log "  over everything: $($f.Class) '$($f.Title)' of $($owner.Name) ($($f.Left),$($f.Top) $($f.Right),$($f.Bottom)): ended"
+        $owner | Stop-Process -Force
+        Start-Sleep -Seconds 2
+    }
     Close-Explorers
     & $show 'nothing open'
     & $show 'again'
