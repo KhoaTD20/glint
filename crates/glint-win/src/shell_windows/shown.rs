@@ -92,6 +92,31 @@ impl ExplorerView {
         unsafe { self.0.ItemCount(SVGIO_ALLVIEW) }.named("IFolderView::ItemCount")
     }
 
+    /// What each way of asking says.
+    #[must_use]
+    pub fn said(&self) -> String {
+        // SAFETY: a probe.
+        unsafe {
+            let chosen = match self.0.Items::<IShellItemArray>(SVGIO_SELECTION) {
+                Ok(items) => match items.GetItemAt(0) {
+                    Ok(item) => match item.GetDisplayName(SIGDN_FILESYSPATH) {
+                        Ok(path) => format!("{:?}", CoTaskString::new(path).to_os_string()),
+                        Err(error) => format!("name: {error}"),
+                    },
+                    Err(error) => format!("item: {error}"),
+                },
+                Err(error) => format!("items: {:?}", error.code()),
+            };
+            format!(
+                "all {:?}, chosen {:?}, marked {:?}, focused {:?}, first {chosen}",
+                self.0.ItemCount(SVGIO_ALLVIEW).map_err(|e| e.code()),
+                self.0.ItemCount(SVGIO_SELECTION).map_err(|e| e.code()),
+                self.0.GetSelectionMarkedItem().map_err(|e| e.code()),
+                self.0.GetFocusedItem().map_err(|e| e.code()),
+            )
+        }
+    }
+
     /// The path of the first item selected in it. `None` with nothing selected, or an item that isn't on disk.
     #[must_use]
     pub fn selected(&self) -> Option<PathBuf> {
