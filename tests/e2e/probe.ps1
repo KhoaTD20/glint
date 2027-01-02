@@ -388,9 +388,14 @@ function Probe-Browser {
         Set-Foreground; Open-Path "$env:SystemRoot\Web"; Start-Sleep -Seconds 1
         Write-Log "  == $Kind, the whole folder, $Called; shell windows before: $(Get-ShellWindows)"
         Clear-Front; [void][GlintE2E.Win]::Focus($browser.Handle); Start-Sleep -Milliseconds 700
+        Remove-Item "$work\folder.txt" -ErrorAction SilentlyContinue
         Set-Content "$work\folder" 'x'
+        for ($i = 0; $i -lt 50 -and -not (Test-Path "$work\folder.txt"); $i++) { Start-Sleep -Milliseconds 100 }
+        Start-Sleep -Milliseconds 200
+        $said = Get-Content "$work\folder.txt" -Raw -ErrorAction SilentlyContinue
+        Write-Log "   the button: $said"
+        if ($said -match '^\{') { $to = $said | ConvertFrom-Json; [GlintE2E.Win]::Click($to.x, $to.y, $false) }
         Watch-Screen 7
-        Write-Log "   clicked: $(Get-Content "$work\folder.txt" -ErrorAction SilentlyContinue)"
         Close-Explorers
     }
     & $button 'open taken, off the menu'

@@ -89,15 +89,19 @@ async function chromium(program, downloads, url) {
         const tabs = (await (await fetch(at)).json()).map((t) => `${t.type} ${t.url}`).join(" ; ");
         throw new Error(`${error.message}; the page has ${JSON.stringify(result)}; tabs: ${tabs}`);
     });
-    // The button for the whole folder, when the page shows one.
-    const { result } = await ask("Runtime.evaluate", { expression: `globalThis.wanted = /open downloads folder/i; ${FIND}`, returnByValue: true });
-    if (result?.value) place.folder = result.value;
-    // As a click on it does, also where it is in a menu that is closed.
-    const showFolder = async () => JSON.stringify(await ask("Runtime.evaluate", {
-        expression: `(() => { const all = (root) => [...root.querySelectorAll("*")].flatMap((e) => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
-            const found = all(document).filter((e) => /open downloads folder/i.test([e.title, e.getAttribute("aria-label"), e.childElementCount ? "" : e.textContent].join(" ")));
-            found[0]?.click(); return found.map((e) => e.localName + "#" + e.id).join(" "); })()`,
-        returnByValue: true, userGesture: true }));
+    const evaluate = async (expression) => (await ask("Runtime.evaluate", { expression, returnByValue: true, userGesture: true })).result?.value;
+    // Where the button for the whole folder is. Chrome's is in the menu of the page's toolbar.
+    const showFolder = async () => {
+        const find = `globalThis.wanted = /open downloads folder/i; ${FIND}`;
+        let at = await evaluate(find);
+        if (!at) {
+            await evaluate(`(() => { const all = (root) => [...root.querySelectorAll("*")].flatMap((e) => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
+                all(document).find((e) => e.id === "moreActions" || /^more actions$/i.test(e.title ?? ""))?.click(); })()`);
+            await wait(800);
+            at = await evaluate(find);
+        }
+        return at ? JSON.stringify(at) : "none: " + (await evaluate(`globalThis.labels = 1; const t = ${FIND}; globalThis.labels = 0; t`));
+    };
     return { place, showFolder, close: () => ask("Browser.close").then(() => browser.kill()) };
 }
 
