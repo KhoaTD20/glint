@@ -73,6 +73,7 @@ namespace GlintE2E
         [DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr hwnd, out uint key, out byte alpha, out uint flags);
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHParseDisplayName(string name, IntPtr context, out IntPtr list, uint asked, out uint told);
         [DllImport("shell32.dll")] static extern int SHOpenFolderAndSelectItems(IntPtr list, uint count, IntPtr items, uint flags);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool ShellExecuteEx(ref SHELLEXECUTEINFO run);
         [DllImport("ole32.dll")] static extern void CoTaskMemFree(IntPtr memory);
         [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr hwnd);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
@@ -95,6 +96,21 @@ namespace GlintE2E
 
         [StructLayout(LayoutKind.Sequential)]
         struct POINT { public int X, Y; }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct SHELLEXECUTEINFO
+        {
+            public int cbSize;
+            public uint fMask;
+            public IntPtr hwnd;
+            public string lpVerb, lpFile, lpParameters, lpDirectory;
+            public int nShow;
+            public IntPtr hInstApp, lpIDList;
+            public string lpClass;
+            public IntPtr hkeyClass;
+            public uint dwHotKey;
+            public IntPtr hIcon, hProcess;
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         struct GUITHREADINFO
@@ -192,6 +208,20 @@ namespace GlintE2E
             if (failed != 0) return failed;
             try { return SHOpenFolderAndSelectItems(list, 0, IntPtr.Zero, 0); }
             finally { CoTaskMemFree(list); }
+        }
+
+        /// Has Windows run `verb` of `path`, or its default one when empty, as `of`, one of the registry's classes, has it
+        /// when that is given. Zero when Windows did.
+        public static int Run(string path, string verb, string of)
+        {
+            var run = new SHELLEXECUTEINFO();
+            run.cbSize = Marshal.SizeOf(run);
+            run.fMask = 0x100 | (string.IsNullOrEmpty(of) ? 0u : 0x1u);
+            run.lpVerb = string.IsNullOrEmpty(verb) ? null : verb;
+            run.lpFile = path;
+            run.lpClass = string.IsNullOrEmpty(of) ? null : of;
+            run.nShow = 1;
+            return ShellExecuteEx(ref run) ? 0 : Marshal.GetLastWin32Error();
         }
 
         public static int[] Rect(IntPtr h)
