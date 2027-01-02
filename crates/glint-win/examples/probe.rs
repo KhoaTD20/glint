@@ -28,7 +28,7 @@ fn opened(window: Hwnd) {
         let _sta = Sta::enter().unwrap();
         let start = Instant::now();
         let mut last = String::new();
-        while start.elapsed() < Duration::from_secs(7) && window.is_window() {
+        while start.elapsed() < Duration::from_secs(4) && window.is_window() {
             let said = match ExplorerView::of(window) {
                 Ok(Some(view)) => format!("{:?} | {}", view.place().map(|p| p.name), view.said()),
                 Ok(None) => "no view".to_string(),
@@ -50,19 +50,36 @@ fn main() {
         message::run();
     });
     std::thread::sleep(Duration::from_millis(500));
-    let folder = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join("glint-trial shown");
-    std::fs::create_dir_all(&folder).unwrap();
-    for name in ["a first.txt", "\u{1EA2}nh Zalo.txt", "z last.txt"] {
-        std::fs::write(folder.join(name), "x").unwrap();
-    }
-    for (name, fade) in [("\u{1EA2}nh Zalo.txt", false), ("z last.txt", false), ("\u{1EA2}nh Zalo.txt", true), ("z last.txt", true)] {
+    let local = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap());
+    let make = |name: &str| {
+        let folder = local.join(name);
+        std::fs::create_dir_all(&folder).unwrap();
+        for name in ["a first.txt", "\u{1EA2}nh Zalo.txt", "m mid.txt", "z last.txt"] {
+            std::fs::write(folder.join(name), "x").unwrap();
+        }
+        folder
+    };
+    let run = |what: &str, args: String, fade: bool| {
         use std::os::windows::process::CommandExt;
-        println!("==== {name}, faded: {fade}");
+        println!("==== {what}: {args}, faded: {fade}");
         FADE.store(fade, Ordering::Relaxed);
         *SINCE.lock().unwrap() = Some(Instant::now());
-        let mut command = Command::new("explorer.exe");
-        command.raw_arg(format!("/select,\"{}\"", folder.join(name).display()));
-        command.spawn().unwrap();
-        std::thread::sleep(Duration::from_secs(10));
-    }
+        Command::new("explorer.exe").raw_arg(args).spawn().unwrap();
+        std::thread::sleep(Duration::from_secs(6));
+    };
+    let select = |file: &std::path::Path| format!("/select,\"{}\"", file.display());
+    let old = make("made before");
+    let windows = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+    run("warm up", format!("\"{}\"", windows.join("Web").display()), false);
+    run("old folder of Windows, first", select(&windows.join("System32\\drivers\\etc\\hosts")), false);
+    run("the same again", select(&windows.join("System32\\drivers\\etc\\hosts")), false);
+    run("made 18 s ago, first", select(&old.join("m mid.txt")), false);
+    run("the same again", select(&old.join("z last.txt")), false);
+    let new = make("made now");
+    run("made now, first", select(&new.join("m mid.txt")), false);
+    run("the same again", select(&new.join("z last.txt")), true);
+    let new = make("made now too");
+    run("made now, first", select(&new.join("z last.txt")), true);
+    run("the same again", select(&new.join("m mid.txt")), true);
+    run("the same again, a new letter", select(&new.join("\u{1EA2}nh Zalo.txt")), true);
 }
