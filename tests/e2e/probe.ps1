@@ -183,6 +183,8 @@ Add-Check 'explorer-before' 'until Glint is told to take its place, File Explore
 }
 
 Add-Check 'question' 'the first start asks whether to take File Explorer''s place; agreeing takes all of it' {
+    Start-Sleep -Seconds 15
+    Clear-Front
     [void](Start-Process -FilePath $exe -PassThru)
     Assert-Eventually { (Find-Glint) -and (Get-MainWindow) } 'Glint shows its window' 60
     Assert-Eventually { Find-El -Type Button -Name 'Use Glint' } 'it asks' 30
@@ -321,8 +323,20 @@ function Watch-Screen {
         Start-Sleep -Milliseconds 15
     }
     Write-Log "   shell windows: $(Get-ShellWindows)"
+    Write-Log "   Glint windows: $(@([GlintE2E.Win]::TopWindows(0) | Where-Object { $_.Class -eq 'Zed::Window' } | ForEach-Object { $w = $_; $pid2 = [System.Windows.Automation.AutomationElement]::FromHandle($w.Handle).Current.ProcessId; "$pid2 '$($w.Title)' visible=$($w.Visible)" }) -join ' ; ')"
     $main = Get-MainWindow
     if ($main) { Write-Log "   Glint: tab '$(Get-TabTitle)', selected '$((Get-SelectedNames) -join '|')'" } else { Write-Log '   Glint: no window' }
+}
+function Clear-Front {
+    for ($i = 0; $i -lt 4; $i++) {
+        $f = [GlintE2E.Win]::Describe([GlintE2E.Win]::Foreground())
+        if ($f.Class -ne 'Windows.UI.Core.CoreWindow' -and $f.Class -ne 'ApplicationFrameWindow') { break }
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle($f.Handle)
+        $owner = Get-Process -Id $root.Current.ProcessId
+        Write-Log "  over everything: $($f.Class) '$($f.Title)' of $($owner.Name): ended"
+        $owner | Stop-Process -Force
+        Start-Sleep -Seconds 2
+    }
 }
 function Close-Explorers { foreach ($w in (Get-ExplorerWindows)) { [GlintE2E.Win]::Close($w.Handle) }; Start-Sleep -Seconds 2 }
 function Open-Stays {
@@ -358,21 +372,13 @@ function Probe-Browser {
     $show = {
         param([string]$Called)
         Write-Log "  == $Kind, $Called; shell windows before: $(Get-ShellWindows)"
+        Clear-Front
         Write-Log "   focus browser: $([GlintE2E.Win]::Focus($browser.Handle))"
         Start-Sleep -Milliseconds 1200
         [void][GlintE2E.Win]::CaptureScreen((Join-Path $script:E2E.Results "$Kind-$($Called -replace '\W','-')-before.png"))
         [GlintE2E.Win]::Click($at.x, $at.y, $false)
         Watch-Screen
         [void][GlintE2E.Win]::CaptureScreen((Join-Path $script:E2E.Results "$Kind-$($Called -replace '\W','-')-after.png"))
-    }
-    for ($i = 0; $i -lt 4; $i++) {
-        $f = [GlintE2E.Win]::Describe([GlintE2E.Win]::Foreground())
-        if ($f.Class -ne 'Windows.UI.Core.CoreWindow' -and $f.Class -ne 'ApplicationFrameWindow') { break }
-        $root = [System.Windows.Automation.AutomationElement]::FromHandle($f.Handle)
-        $owner = Get-Process -Id $root.Current.ProcessId
-        Write-Log "  over everything: $($f.Class) '$($f.Title)' of $($owner.Name) ($($f.Left),$($f.Top) $($f.Right),$($f.Bottom)): ended"
-        $owner | Stop-Process -Force
-        Start-Sleep -Seconds 2
     }
     Close-Explorers
     & $show 'nothing open'

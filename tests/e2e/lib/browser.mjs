@@ -35,7 +35,7 @@ async function until(seconds, called, what) {
 const FIND = `(() => {
     const all = (root) => [...root.querySelectorAll("*")].flatMap((e) => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
     const said = (e) => [e.title, e.getAttribute("aria-label"), e.childElementCount ? "" : e.textContent].join(" ");
-    if (globalThis.labels) return all(document).map((e) => e.localName + ":" + said(e).replace(/\\s+/g, " ").trim()).filter((t) => !t.endsWith(":")).join(" | ").slice(0, 3000);
+    if (globalThis.labels) return all(document).filter((e) => !["style", "script"].includes(e.localName)).map((e) => e.localName + ":" + said(e).replace(/\\s+/g, " ").trim()).filter((t) => !t.endsWith(":")).join(" | ").slice(0, 3000);
     const button = all(document).find((e) => /show in folder/i.test(said(e)) && e.getBoundingClientRect().width > 0);
     if (!button) return null;
     const r = button.getBoundingClientRect();
@@ -104,7 +104,12 @@ async function firefox(url) {
         return value;
     };
     await until(30, "the driver", () => send("GET", "/status"));
-    const { sessionId } = await send("POST", "/session", { capabilities: { alwaysMatch: { pageLoadStrategy: "none" } } });
+    const { sessionId } = await send("POST", "/session", { capabilities: {
+            alwaysMatch: {
+                pageLoadStrategy: "none",
+                "moz:firefoxOptions": { args: process.env.DEELEVATE ? [] : ["--no-deelevate"] },
+            },
+        } });
     const session = `/session/${sessionId}`;
     await send("POST", `${session}/window/rect`, { x: 0, y: 0, width: 1000, height: 700 });
     await send("POST", `${session}/url`, { url });

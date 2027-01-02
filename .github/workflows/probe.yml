@@ -14,6 +14,9 @@ jobs:
       matrix:
         os: [windows-latest, windows-11-arm]
         kind: [chrome, edge, firefox]
+        deelevate: [""]
+        include:
+          - { os: windows-latest, kind: firefox, deelevate: "1" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,6 +28,8 @@ jobs:
           run-id: 53273734186
           github-token: ${{ github.token }}
       - shell: pwsh
+        env:
+          DEELEVATE: ${{ matrix.deelevate }}
         run: |
           $env:TEMP = $env:TMP = "$env:LOCALAPPDATA\Temp"
           powershell -STA -NoProfile -ExecutionPolicy Bypass -File tests\e2e\probe.ps1 -Setup setup\Glint-setup.exe -Out trial -Only "install+question+browser-${{ matrix.kind }}"
@@ -32,6 +37,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: trial-${{ matrix.os }}-${{ matrix.kind }}
+          name: trial-${{ matrix.os }}-${{ matrix.kind }}-${{ matrix.deelevate }}
           path: trial/
           retention-days: 3
