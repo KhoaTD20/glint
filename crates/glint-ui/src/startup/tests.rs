@@ -815,29 +815,31 @@ fn changes_sent_while_one_is_made_wait_for_it_and_only_the_last_is_made(cx: &mut
     assert_eq!(*heard.borrow(), [(3, Err("refused")), (4, Ok(()))]);
 }
 
-/// The shortcut that another app has is said, but not as a portable copy starts: beside the PC's own Glint it would be said
-/// at every start.
+/// The shortcut that another app has is said once as Glint starts, which a browser may have it do for each download, and
+/// not at all as a portable copy starts: beside the PC's own Glint that one is what has it.
 #[gpui_kit::test]
-fn a_portable_copy_starts_without_a_word_about_a_shortcut_that_is_taken(cx: &mut TestAppContext) {
+fn a_shortcut_that_is_taken_is_said_by_one_start_and_by_none_of_a_portable_copy(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut w = world(cx);
-    let mut said = |at_start| {
+    let mut said = |keys: &str, at_start| {
         let ask = ShortcutAsk {
-            keys: Some("Ctrl+Alt+Space".into()),
+            keys: Some(keys.into()),
             at_start,
         };
         let taken = tray::HotkeyError::Taken {
-            shortcut: "Ctrl+Alt+Space".into(),
+            shortcut: keys.into(),
             source: None,
         };
         w.cx.update(|cx| shortcut_set(cx, ask, Err(taken)));
         w.settle();
         w.notifications()
     };
-    assert_eq!(said(true), 1);
+    assert_eq!(said("Ctrl+Alt+Space", true), 1);
+    assert_eq!(said("Ctrl+Alt+Space", true), 1, "the next start says nothing more");
+    assert_eq!(said("Ctrl+Shift+Space", true), 2, "but of another shortcut");
     let _pretended = glint_core::portable::testing::as_portable(r"E:\Glint");
-    assert_eq!(said(true), 1, "nothing more as it starts");
-    assert_eq!(said(false), 2, "one chosen in Settings is answered");
+    assert_eq!(said("Ctrl+Alt+Space", true), 2, "nothing as a portable copy starts");
+    assert_eq!(said("Ctrl+Alt+Space", false), 3, "one chosen in Settings is answered");
 }
 
 #[gpui_kit::test]

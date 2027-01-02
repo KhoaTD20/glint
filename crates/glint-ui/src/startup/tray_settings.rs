@@ -1,7 +1,8 @@
 //! The tray icon, the quick search shortcut and Start with Windows, as Settings says.
 
 use super::{
-    App, AppContext as _, Arc, Global, Notification, SharedString, notify, quick_search, reveal_main, state, t, tray,
+    App, AppContext as _, Arc, Global, Notification, SharedString, launch, notify, quick_search, reveal_main, state, t,
+    tray,
 };
 use crate::unheard::{Unheard, unheard};
 use async_channel::Sender;
@@ -135,14 +136,22 @@ pub(super) fn configure_tray(cx: &mut App, in_tray: bool) {
     }
 }
 
+/// The key a start's word about a taken shortcut is remembered by ([`first_notice`](crate::persistence::first_notice)).
+const TAKEN: &str = "quick-shortcut-taken";
+
 /// How the last change of the quick search shortcut went: Settings' Shortcut row hears whether another app holds it. A
-/// portable copy starts without a word about it: the PC's own Glint has it, as a rule, and at every start.
+/// start says so once for each shortcut: a browser that shows a download may be what starts Glint, each time. It says
+/// nothing where another Glint is what has it, as a rule: in a portable copy, and in one beside a Glint that didn't answer.
 pub(super) fn shortcut_set(cx: &mut App, ask: ShortcutAsk, result: Result<(), tray::HotkeyError>) {
     match result {
         Ok(()) => crate::components::settings::tell_quick_taken(None, cx),
         Err(error) => {
+            let quiet = ask.at_start
+                && (glint_core::portable::is_portable()
+                    || launch::beside_another()
+                    || !crate::persistence::first_notice(cx, TAKEN, ask.keys.as_deref().unwrap_or_default()));
             crate::components::settings::tell_quick_taken(ask.keys, cx);
-            if ask.at_start && glint_core::portable::is_portable() {
+            if quiet {
                 return;
             }
             notify(

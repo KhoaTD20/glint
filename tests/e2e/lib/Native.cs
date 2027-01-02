@@ -224,6 +224,70 @@ namespace GlintE2E
             return ShellExecuteEx(ref run) ? 0 : Marshal.GetLastWin32Error();
         }
 
+        /// Runs `command` as a program that was started without an administrator's rights, as File Explorer and the browsers
+        /// are on most PCs, from this one that has them. Zero when Windows did.
+        public static int RunWithFewerRights(string command)
+        {
+            IntPtr level, token, sid;
+            // The user scope's "normal user": the administrators' group is there only to deny.
+            if (!SaferCreateLevel(2, 0x20000, 1, out level, IntPtr.Zero)) return Marshal.GetLastWin32Error();
+            try
+            {
+                if (!SaferComputeTokenFromLevel(level, IntPtr.Zero, out token, 0, IntPtr.Zero)) return Marshal.GetLastWin32Error();
+                try
+                {
+                    if (!ConvertStringSidToSid("S-1-16-8192", out sid)) return Marshal.GetLastWin32Error();
+                    try
+                    {
+                        var medium = new TOKEN_MANDATORY_LABEL { Sid = sid, Attributes = 0x20 };
+                        if (!SetTokenInformation(token, 25, ref medium, Marshal.SizeOf(medium) + GetLengthSid(sid))) return Marshal.GetLastWin32Error();
+                    }
+                    finally { LocalFree(sid); }
+                    var start = new STARTUPINFO();
+                    start.cb = Marshal.SizeOf(start);
+                    PROCESS_INFORMATION made;
+                    if (!CreateProcessAsUser(token, null, new StringBuilder(command), IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, null, ref start, out made)) return Marshal.GetLastWin32Error();
+                    CloseHandle(made.hThread);
+                    CloseHandle(made.hProcess);
+                    return 0;
+                }
+                finally { CloseHandle(token); }
+            }
+            finally { SaferCloseLevel(level); }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct TOKEN_MANDATORY_LABEL { public IntPtr Sid; public int Attributes; }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct STARTUPINFO
+        {
+            public int cb;
+            public string lpReserved, lpDesktop, lpTitle;
+            public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+            public short wShowWindow, cbReserved2;
+            public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct PROCESS_INFORMATION { public IntPtr hProcess, hThread; public int dwProcessId, dwThreadId; }
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        static extern bool SaferCreateLevel(uint scope, uint level, uint flags, out IntPtr made, IntPtr reserved);
+        [DllImport("advapi32.dll", SetLastError = true)]
+        static extern bool SaferComputeTokenFromLevel(IntPtr level, IntPtr from, out IntPtr token, uint flags, IntPtr reserved);
+        [DllImport("advapi32.dll")] static extern bool SaferCloseLevel(IntPtr level);
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool ConvertStringSidToSid(string text, out IntPtr sid);
+        [DllImport("advapi32.dll")] static extern int GetLengthSid(IntPtr sid);
+        [DllImport("advapi32.dll", SetLastError = true)]
+        static extern bool SetTokenInformation(IntPtr token, int what, ref TOKEN_MANDATORY_LABEL label, int size);
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool CreateProcessAsUser(IntPtr token, string app, StringBuilder command, IntPtr process, IntPtr thread,
+            bool inherit, uint flags, IntPtr environment, string folder, ref STARTUPINFO start, out PROCESS_INFORMATION made);
+        [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr memory);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+
         public static int[] Rect(IntPtr h)
         {
             RECT r;

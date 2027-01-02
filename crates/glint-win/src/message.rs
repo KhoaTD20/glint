@@ -14,10 +14,11 @@ use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::VK_RETURN;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowExW, GetMessageW, HWND_MESSAGE,
-    KillTimer, MSG, PM_REMOVE, PeekMessageW, PostMessageW, PostQuitMessage, RegisterWindowMessageW, SMTO_ABORTIFHUNG,
-    SendMessageTimeoutW, SendMessageW, SetTimer, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_CLOSE,
-    WM_COPYDATA, WM_DESTROY, WM_HOTKEY, WM_KEYDOWN, WM_KEYUP, WM_TIMER, WS_POPUP,
+    ChangeWindowMessageFilterEx, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowExW,
+    GetMessageW, HWND_MESSAGE, KillTimer, MSG, MSGFLT_ALLOW, PM_REMOVE, PeekMessageW, PostMessageW, PostQuitMessage,
+    RegisterWindowMessageW, SMTO_ABORTIFHUNG, SendMessageTimeoutW, SendMessageW, SetTimer, TranslateMessage,
+    WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_CLOSE, WM_COPYDATA, WM_DESTROY, WM_HOTKEY, WM_KEYDOWN, WM_KEYUP,
+    WM_TIMER, WS_POPUP,
 };
 use windows::core::HSTRING;
 
@@ -201,6 +202,19 @@ impl Window {
     #[must_use]
     pub fn handle(&self) -> Hwnd {
         self.handle
+    }
+
+    /// Lets programs with fewer rights than this one copy bytes to the window too ([`send_copied`]), which Windows keeps
+    /// from a program that runs as administrator. What they send is then anyone's: [`Procedure::copied`] does nothing with
+    /// it that such a program couldn't do itself.
+    ///
+    /// # Errors
+    ///
+    /// When Windows won't.
+    pub fn take_copies_from_all(&self) -> Result<(), CallError> {
+        // SAFETY: a window this made, and no structure to fill.
+        unsafe { ChangeWindowMessageFilterEx(self.handle.get(), WM_COPYDATA, MSGFLT_ALLOW, None) }
+            .named("ChangeWindowMessageFilterEx")
     }
 
     /// What posts app messages to the window from any thread.

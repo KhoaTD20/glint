@@ -367,8 +367,16 @@ Var AppStartMenuFolder
 
 ; Glint: the installer runs as the user, so Exec starts Glint as the user
 ; (the Tauri build's nsis_tauri_utils::RunAsUser was for installers that ran elevated).
+; Run as administrator all the same, it has File Explorer start Glint, with the rights that the rest of the desktop has:
+; Windows lets programs with fewer rights, such as browsers, drop nothing on a Glint with more.
 Function RunMainBinary
-  Exec '"$INSTDIR\${MAINBINARYNAME}.exe"'
+  UserInfo::GetAccountType
+  Pop $0
+  ${If} $0 == "Admin"
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\${MAINBINARYNAME}.exe"'
+  ${Else}
+    Exec '"$INSTDIR\${MAINBINARYNAME}.exe"'
+  ${EndIf}
 FunctionEnd
 
 ; Uninstaller Pages

@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -569,7 +569,7 @@ fn begin_with(name: &str, request: Request, patience: Duration, hold: Duration) 
             hand_over(name, request, patience, standing, heard)
         }
         // Windows refused the mutex or the window: run without the guarantee.
-        None => Startup::Run(request),
+        None => run_beside(request),
     }
 }
 
@@ -591,7 +591,7 @@ fn hand_over(
     if !forward(name, &forwarded, patience) {
         // The running copy didn't answer (hung, or on its way out): better a second window than nothing.
         *lock(&HEARD) = Some(heard);
-        return Startup::Run(request);
+        return run_beside(request);
     }
     // The folders are open there, and an item an app asked for follows them.
     while let Ok(asked) = heard.recv_blocking() {
@@ -599,13 +599,26 @@ fn hand_over(
             // The running copy took the folders and then went or stopped answering, so this copy opens them itself
             // with the item the app asked for, as when that copy didn't answer at first.
             *lock(&HEARD) = Some(heard);
-            return Startup::Run(with_asked(request, asked));
+            return run_beside(with_asked(request, asked));
         }
     }
     for stand_in in standing {
         let _ = stand_in.join();
     }
     Startup::Exit
+}
+
+/// Runs this copy with `request` although it isn't the one that later launches go to ([`beside_another`]).
+fn run_beside(request: Request) -> Startup {
+    BESIDE.store(true, Ordering::Relaxed);
+    Startup::Run(request)
+}
+
+/// Whether this copy runs beside another Glint that has this one's place: the one that didn't answer, hung or on its way
+/// out. What a PC has one of, such as the quick search shortcut, is that one's.
+#[must_use]
+pub fn beside_another() -> bool {
+    BESIDE.load(Ordering::Relaxed)
 }
 
 /// `request` with each item an app asked a stand-in to select (`asked`) put in the target of its folder, so that the
@@ -659,6 +672,9 @@ fn stand_in_for(
 
 /// This copy's endpoint, kept for the life of the process once [`begin`] made it.
 static INSTANCE: Mutex<Option<Endpoint>> = Mutex::new(None);
+
+/// Whether [`begin`] had this copy run beside the one that has its name.
+static BESIDE: AtomicBool = AtomicBool::new(false);
 
 /// What the stand-ins of a launch that couldn't hand its folders over hear, kept from [`begin`] until [`init`] gives
 /// it to this copy's window. Process-wide, as [`INSTANCE`] is, since `begin` runs before the app exists.
@@ -806,6 +822,13 @@ fn listen(
         cv.notify_all();
         return;
     };
+    // Run as administrator, this copy still gets what the others are told to open: a browser has fewer rights. Refused,
+    // such a launch runs with a window of its own, as when this copy doesn't answer.
+    if let Err(error) = window.take_copies_from_all() {
+        glint_core::crash::note(format_args!(
+            "only programs with this one's rights can hand folders over: {error}"
+        ));
+    }
     SINK.with(|slot| *slot.borrow_mut() = Some(sink));
     let stopped_early = {
         let (lock, cv) = &**sync;
@@ -843,14 +866,16 @@ impl Procedure for Listener {
 }
 
 /// Decodes what a later launch copied to the listener window into this thread's channel. False when it isn't ours or
-/// doesn't parse, which is the answer the sender gets.
+/// doesn't parse, which is the answer the sender gets. Any program can send it, also one with fewer rights than this copy:
+/// a request only shows things in Glint, and what it has for File Explorer, which could run, is left out.
 fn accept(kind: usize, data: &[u8]) -> bool {
     if kind != COPYDATA_ID || data.len() > MAX_MESSAGE {
         return false;
     }
-    let Ok(request) = serde_json::from_slice::<Request>(data) else {
+    let Ok(mut request) = serde_json::from_slice::<Request>(data) else {
         return false;
     };
+    request.explorer.clear();
     SINK.with(|sink| {
         sink.borrow()
             .as_ref()
@@ -1011,6 +1036,27 @@ mod tests {
     use std::sync::mpsc;
 
     /// Two copies of one name are one Glint: the later one hands its folders to the first.
+    /// A program with fewer rights than Glint can send it requests, so nothing in them is run.
+    #[test]
+    fn a_request_leaves_out_what_it_has_for_file_explorer() {
+        let (sink, heard) = async_channel::unbounded();
+        SINK.with(|slot| *slot.borrow_mut() = Some(sink));
+        let folder = Target {
+            path: r"C:\Windows".into(),
+            select: None,
+        };
+        let sent = Request {
+            open: vec![folder],
+            explorer: vec![r"C:\Windows\System32\cmd.exe".into()],
+            ..Request::default()
+        };
+        assert!(accept(COPYDATA_ID, &serde_json::to_vec(&sent).unwrap()));
+        let taken = heard.try_recv().unwrap();
+        assert_eq!(taken.open, sent.open);
+        assert_eq!(taken.explorer, Vec::<String>::new());
+        SINK.with(|slot| slot.borrow_mut().take());
+    }
+
     #[test]
     fn a_portable_copy_is_an_instance_of_its_own() {
         let other = instance_name();

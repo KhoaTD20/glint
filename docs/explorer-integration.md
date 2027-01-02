@@ -20,6 +20,12 @@ So while **Show File Explorer's windows in Glint** is on, the running Glint hear
 
 A window stays File Explorer's, and is seen again at once, when it is at a place Glint can't show (Control Panel, a library, Network, a phone, a search, a folder you may not list), when Glint itself asked for it (*Open in File Explorer*, *Show in File Explorer*), when it doesn't say where it is within 4 seconds, and when it runs with more rights than Glint. Windows that were open before Glint started are left alone, and so is a folder that File Explorer opens as a tab of a window it has. Nothing is loaded into File Explorer and nothing is changed in Windows: with Glint closed, everything opens as it always did.
 
+## When Glint runs as administrator
+
+Windows keeps a program from sending anything to one that runs with more rights. A Glint that runs as administrator lets one thing through from the programs that don't, such as a browser: the folders and items that a later launch hands over. It shows them, and runs nothing that is named there. Without that, each *Show in folder* would leave another Glint running beside the first. Files can still not be dragged from such programs to that Glint.
+
+Glint needs no administrator rights, so start it as usual. The setup program starts Glint without them even when it was run as administrator itself.
+
 ## What Glint can't open
 
 **Anything Glint can't open goes to File Explorer.** Before a window shows, Glint checks what it was given. This PC and the Recycle Bin (by their `::{CLSID}` or `shell:` names; Home and Quick access open This PC), the usual known folders (`shell:Downloads`, `shell:Desktop`, `shell:My Pictures`…) and `file:///` URLs open in Glint. Other `shell:` and `::{CLSID}` locations, other URLs, a missing path, a folder it may not list and a drive with no disc are handed to File Explorer, which shows them as it always did (a folder you may not open gets File Explorer's *You don't currently have permission* prompt). Glint hands a folder over by *Open in new window* (`opennewwindow`), which it never takes, so it doesn't come back to Glint even when folders open in Glint by default. For the same reason *Show in File Explorer* in Glint's own menu then starts `explorer.exe /select`, which selects one item of a folder, rather than Windows' call for it, which would show the folder in Glint.

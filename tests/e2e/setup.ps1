@@ -319,6 +319,17 @@ Add-Check 'show-in-folder' 'so does one that asks Windows for it' {
     Assert-ShownInGlint { [void][GlintE2E.Win]::ShowInFolder($file) } 'glint-trial shown' 'a first.txt' 'SHOpenFolderAndSelectItems'
 }
 
+# This trial runs as administrator, and the Glint that it started with it; programs on a PC mostly don't.
+Add-Check 'fewer-rights' 'a Glint that runs as administrator takes folders from the programs that don''t' {
+    [void](Find-Glint)
+    $first = $script:E2E.Pid
+    foreach ($place in @('System32', 'Web')) {
+        Assert-NoExplorer { Assert-Equal ([GlintE2E.Win]::RunWithFewerRights("`"$exe`" `"$env:SystemRoot\$place`"")) 0 "Glint is run on $place" } $place "$place, from a program with fewer rights"
+        Assert-Eventually { @(Get-Process -Name 'Glint' -ErrorAction SilentlyContinue).Count -eq 1 } 'no second Glint is left running' 15
+        Assert-Equal @(Get-Process -Name 'Glint')[0].Id $first 'the one that ran has the folder'
+    }
+}
+
 Add-Check 'explorer-folder' 'a program that starts File Explorer on a folder, or on none, gets Glint' {
     Assert-ShownInGlint { Start-Process explorer.exe -ArgumentList "`"$env:SystemRoot\Web`"" } 'Web' '' 'explorer.exe with a folder'
     Assert-ShownInGlint { Start-Process explorer.exe } 'This PC' '' 'explorer.exe alone'
